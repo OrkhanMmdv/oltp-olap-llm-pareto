@@ -1,0 +1,25 @@
+data,front_K1K3,front_K1K4,strategy,cover_K1K3,cover_K1K4,mean_best_K1_ms,fastest_found_pct,runs
+"E1 single pass, Haiku 4.5",14,17,"Pareto search K1-K3 (own front, Table 5.5)",0.553,0.455,233.6,92.7,96
+"E1 single pass, Haiku 4.5",14,17,Pareto search K1-K3,0.553,0.469,233.6,92.7,96
+"E1 single pass, Haiku 4.5",14,17,"Pareto search K1-K4 (own front, Table 5.5)",0.553,0.469,233.6,92.7,96
+"E1 single pass, Haiku 4.5",14,17,Pareto search K1-K4,0.553,0.469,233.6,92.7,96
+"E1 single pass, Haiku 4.5",14,17,Greedy search on K1,0.431,0.376,234.2,74.6,1920
+"E1 single pass, Haiku 4.5",14,17,Random search,0.26,0.261,239.1,26.4,10000
+"Medians of 3 passes, Haiku 4.5",17,19,"Pareto search K1-K3 (own front, Table 5.5)",0.521,0.467,210.6,91.7,96
+"Medians of 3 passes, Haiku 4.5",17,19,Pareto search K1-K3,0.521,0.474,210.6,91.7,96
+"Medians of 3 passes, Haiku 4.5",17,19,"Pareto search K1-K4 (own front, Table 5.5)",0.521,0.474,210.6,91.7,96
+"Medians of 3 passes, Haiku 4.5",17,19,Pareto search K1-K4,0.521,0.474,210.6,91.7,96
+"Medians of 3 passes, Haiku 4.5",17,19,Greedy search on K1,0.372,0.346,211.6,56.2,1920
+"Medians of 3 passes, Haiku 4.5",17,19,Random search,0.261,0.261,218.6,26.3,10000
+"Medians of 3 passes, claude-opus-5-5",17,20,"Pareto search K1-K3 (own front, Table 5.5)",0.521,0.446,210.6,91.7,96
+"Medians of 3 passes, claude-opus-5-5",17,20,Pareto search K1-K3,0.521,0.501,210.6,91.7,96
+"Medians of 3 passes, claude-opus-5-5",17,20,"Pareto search K1-K4 (own front, Table 5.5)",0.478,0.461,210.6,91.7,96
+"Medians of 3 passes, claude-opus-5-5",17,20,Pareto search K1-K4,0.478,0.461,210.6,91.7,96
+"Medians of 3 passes, claude-opus-5-5",17,20,Greedy search on K1,0.372,0.372,211.6,56.2,1920
+"Medians of 3 passes, claude-opus-5-5",17,20,Random search,0.261,0.261,218.6,26.3,10000
+"Medians of 3 passes, claude-fable-5-2",17,23,"Pareto search K1-K3 (own front, Table 5.5)",0.521,0.4,210.6,91.7,96
+"Medians of 3 passes, claude-fable-5-2",17,23,Pareto search K1-K3,0.521,0.473,210.6,91.7,96
+"Medians of 3 passes, claude-fable-5-2",17,23,"Pareto search K1-K4 (own front, Table 5.5)",0.496,0.446,210.6,91.7,96
+"Medians of 3 passes, claude-fable-5-2",17,23,Pareto search K1-K4,0.496,0.446,210.6,91.7,96
+"Medians of 3 passes, claude-fable-5-2",17,23,Greedy search on K1,0.372,0.347,211.6,56.2,1920
+"Medians of 3 passes, claude-fable-5-2",17,23,Random search,0.261,0.26,218.6,26.3,10000

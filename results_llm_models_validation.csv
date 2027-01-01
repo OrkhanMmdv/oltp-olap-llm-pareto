@@ -1,0 +1,13 @@
+model,description,aspect,MAE,spearman
+claude-haiku-4-5-20251001,basic,overall,2.04,-0.23
+claude-haiku-4-5-20251001,basic,grain,4.56,-0.36
+claude-haiku-4-5-20251001,rich,overall,1.56,-0.06
+claude-haiku-4-5-20251001,rich,grain,3.07,0.07
+claude-opus-5-5,basic,overall,2.41,0.75
+claude-opus-5-5,basic,grain,3.7,0.29
+claude-opus-5-5,rich,overall,2.04,0.8
+claude-opus-5-5,rich,grain,2.96,0.35
+claude-fable-5-2,basic,overall,2.07,-0.45
+claude-fable-5-2,basic,grain,4.67,-0.35
+claude-fable-5-2,rich,overall,1.7,-0.27
+claude-fable-5-2,rich,grain,3.04,0.07

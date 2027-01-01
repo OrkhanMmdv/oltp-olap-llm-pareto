@@ -5,6 +5,7 @@ Validation of the LLM assessment against independent expert evaluation (supervis
                                       blind expert form (schemas labelled A-I)
   python llm_validation.py llm        LLM scores with basic and rich descriptions (3 repeats each)
   python llm_validation.py compare    compare LLM scores with the expert scores
+  python llm_validation.py independent  compare LLM and author with independent experts (expert_scores_ind*.csv)
 
 The expert fills expert_scores.csv (and optionally expert_scores_2.csv for a second expert).
 """
@@ -239,9 +240,62 @@ def cmd_compare(args):
     P.write_csv("results_llm_validation_summary.csv", summ)
     print("\nSaved results_llm_validation.csv and results_llm_validation_summary.csv")
 
+def cmd_independent(args):
+    """Compare the LLM and the author with independent experts (files expert_scores_ind*.csv)."""
+    import glob
+    data = P.load_json("llm_validation_descriptions.json", {})
+    res = P.load_json("llm_validation_results.json", {})
+    author = read_expert("expert_scores.csv")
+    files = sorted(glob.glob("expert_scores_ind*.csv"))
+    ind = [e for e in (read_expert(f) for f in files) if e]
+    if not ind:
+        print("No filled files expert_scores_ind*.csv found"); return
+    print(f"Independent experts: {len(ind)} ({', '.join(files)})   Author file: {'yes' if author else 'no'}\n")
+    names = list(data)
+    labs = [data[n]["label"] for n in names]
+    def llm(v, n, a): return statistics.mean(r[a] for r in res[f"{n}|{v}"])
+    rows, summ = [], []
+    for n, lab in zip(names, labs):
+        row = {"schema": n, "label": lab}
+        for a in ASPECTS:
+            row[f"ind_mean_{a}"] = round(statistics.mean(e[lab][a] for e in ind), 2)
+            if author: row[f"author_{a}"] = author[lab][a]
+            row[f"basic_{a}"] = round(llm("basic", n, a), 2); row[f"rich_{a}"] = round(llm("rich", n, a), 2)
+        rows.append(row)
+    for a in ASPECTS:
+        im = [r[f"ind_mean_{a}"] for r in rows]
+        s = {"aspect": a}
+        for v in ("basic", "rich"):
+            l = [r[f"{v}_{a}"] for r in rows]
+            s[f"MAE_LLM_{v}_vs_ind"] = round(statistics.mean(abs(x - y) for x, y in zip(im, l)), 2)
+            s[f"spearman_LLM_{v}_vs_ind"] = spearman(im, l)
+        if author:
+            au = [r[f"author_{a}"] for r in rows]
+            s["MAE_author_vs_ind"] = round(statistics.mean(abs(x - y) for x, y in zip(im, au)), 2)
+            s["spearman_author_vs_ind"] = spearman(im, au)
+        if len(ind) >= 2:
+            maes, sps = [], []
+            for i in range(len(ind)):
+                for j in range(i + 1, len(ind)):
+                    x = [ind[i][l][a] for l in labs]; y = [ind[j][l][a] for l in labs]
+                    maes.append(statistics.mean(abs(p - q) for p, q in zip(x, y))); sps.append(spearman(x, y))
+            s["MAE_between_ind"] = round(statistics.mean(maes), 2)
+            s["spearman_between_ind"] = round(statistics.mean(sps), 2)
+        summ.append(s)
+    print(f"{'schema':10s} {'ind':>5s} {'author':>6s} {'basic':>6s} {'rich':>6s}   grain: {'ind':>5s} {'author':>6s} {'basic':>6s} {'rich':>6s}")
+    for r in rows:
+        au_o = r.get("author_overall", float("nan")); au_g = r.get("author_grain", float("nan"))
+        print(f"{r['schema']:10s} {r['ind_mean_overall']:5.2f} {au_o:6.1f} {r['basic_overall']:6.2f} {r['rich_overall']:6.2f}"
+              f"          {r['ind_mean_grain']:5.2f} {au_g:6.1f} {r['basic_grain']:6.2f} {r['rich_grain']:6.2f}")
+    print("\nAgreement (MAE = mean absolute difference, Spearman = rank correlation):")
+    for s in summ: print("  " + "  ".join(f"{k}={v}" for k, v in s.items()))
+    P.write_csv("results_llm_validation_independent.csv", rows)
+    P.write_csv("results_llm_validation_independent_summary.csv", summ)
+    print("\nSaved results_llm_validation_independent.csv and results_llm_validation_independent_summary.csv")
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["prepare", "llm", "compare"])
+    ap.add_argument("command", choices=["prepare", "llm", "compare", "independent"])
     ap.add_argument("--repeats", type=int, default=3)
     a = ap.parse_args()
-    {"prepare": cmd_prepare, "llm": cmd_llm, "compare": cmd_compare}[a.command](a)
+    {"prepare": cmd_prepare, "llm": cmd_llm, "compare": cmd_compare, "independent": cmd_independent}[a.command](a)

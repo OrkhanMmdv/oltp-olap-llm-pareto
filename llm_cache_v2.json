@@ -889,5 +889,14 @@
   "redundancy": 4,
   "overall": 6,
   "justification": "The schema correctly identifies fact_lineitem as the central fact table with clear measures, and dimensions are properly separated. However, significant semantic weaknesses exist: dim_orders conflates order headers with customer/nation/region data (violating normalization and creating redundancy), dim_supplier similarly embeds nation/region hierarchies, no proper time dimension exists despite three date columns, and the hierarchies are buried in denormalized dimensions rather than explicitly modeled. The grain is clear but the dimensional design lacks the discipline expected in textbook star schemas."
+ },
+ "star_full": {
+  "fact_dimension": 6,
+  "grain": 5,
+  "hierarchies_time": 8,
+  "naming": 7,
+  "redundancy": 4,
+  "overall": 6,
+  "justification": "The schema correctly identifies fact and dimension tables, but suffers from significant redundancy (denormalized nation/region data in customer and supplier dimensions, duplicate facts at different grains) and unclear grain separation between fact_lineorder, fact_orders, and fact_partsupp. Time dimension is well-structured with proper hierarchies. Naming is generally clear but could better distinguish fact tables by their distinct grains."
  }
 }

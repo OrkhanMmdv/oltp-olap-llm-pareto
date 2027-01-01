@@ -1,7 +1,7 @@
 aspect,MAE_basic,spearman_basic,MAE_rich,spearman_rich
-fact_dimension,1.89,-0.24,1.74,0.03
-grain,4.67,-0.35,3.04,0.07
-hierarchies_time,0.93,0.87,0.93,0.92
-naming,1.33,0.36,1.26,0.25
-redundancy,3.48,0.62,1.93,0.89
-overall,2.07,-0.45,1.7,-0.27
+fact_dimension,1.78,-0.03,1.63,0.09
+grain,4.56,-0.36,3.07,0.07
+hierarchies_time,0.85,0.93,0.89,0.96
+naming,1.44,0.15,1.04,0.58
+redundancy,3.3,0.67,1.96,0.87
+overall,2.04,-0.23,1.56,-0.06

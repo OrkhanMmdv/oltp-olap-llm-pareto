@@ -1,0 +1,15 @@
+data,rule,pairs,mean_pct,median_pct
+E1 single pass,R1,32,-21.3,-21.7
+E1 single pass,R2,48,-4.0,-2.7
+E1 single pass,R3,48,-4.2,-2.9
+E1 single pass,R4,48,-11.0,-12.6
+E1 single pass,R5,48,-12.9,-14.4
+E1 single pass,R6,48,3.1,2.3
+E1 single pass,R7,32,-25.0,-24.2
+medians of 3 passes,R1,32,-18.1,-17.6
+medians of 3 passes,R2,48,-0.2,0.3
+medians of 3 passes,R3,48,-1.5,-2.1
+medians of 3 passes,R4,48,-11.5,-14.7
+medians of 3 passes,R5,48,-14.7,-16.2
+medians of 3 passes,R6,48,0.3,0.5
+medians of 3 passes,R7,32,-26.9,-27.7

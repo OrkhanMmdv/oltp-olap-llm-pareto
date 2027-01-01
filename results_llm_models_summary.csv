@@ -1,0 +1,4 @@
+model,candidates,K4_min,K4_max,K4_mean,distinct_K4,spearman_K4_vs_haiku,front_K1_K3,front_K1_K4,added_by_K4,fastest_in_front_K1_K4,R1_candidates_with_mixed_grain_claim,K4_original,K4_star,K4_heuristic
+claude-haiku-4-5-20251001,96,4,6,5.1,3,1.0,17,19,2,True,64/64,6,8,6
+claude-opus-5-5,96,4,6,5.03,3,-0.35,17,20,3,True,40/64,4,7,4
+claude-fable-5-2,96,5,8,6.36,4,-0.3,17,23,6,True,30/64,4,7,5

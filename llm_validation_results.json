@@ -7,7 +7,7 @@
    "naming": 8,
    "redundancy": 5,
    "overall": 6,
-   "justification": "The schema correctly identifies lineitem as the primary fact table with clear grain (order-line level), but conflates facts and dimensions by treating operational tables as analytical tables. Significant redundancy exists with nation and region appearing twice in relationship paths, and multiple date columns lack a proper time dimension. Naming is clear but the schema needs restructuring into proper star/snowflake form to be textbook OLAP design."
+   "justification": "The schema correctly identifies lineitem as the primary fact table with clear grain (line-item level), but mixes fact and dimension concerns by embedding operational attributes (flags, statuses, instructions) in facts. Significant redundancy exists with nation appearing twice in join paths and multiple date columns lacking a unified time dimension. Naming is clear but hierarchies are implicit rather than explicit."
   },
   {
    "fact_dimension": 6,
@@ -16,7 +16,7 @@
    "naming": 8,
    "redundancy": 5,
    "overall": 6,
-   "justification": "The schema preserves all TPC-H source data but lacks explicit dimensional modeling. Lineitem is the primary fact table at line-level grain, but orders contains mixed fact/dimension attributes. Critical weaknesses: duplicate nation table traversals (customer and supplier paths), missing explicit date dimension for temporal analysis, and ambiguous status fields (o_orderstatus, l_linestatus, l_returnflag) that blur fact/dimension boundaries. Naming is clear but semantic organization needs refinement for OLAP analysis."
+   "justification": "The schema correctly identifies lineitem as the core fact table with clear grain (order-line level), but suffers from semantic ambiguity: lineitem mixes transactional facts (l_quantity, l_extendedprice) with operational flags (l_returnflag, l_linestatus), and contains multiple date dimensions without explicit hierarchy levels. Dimension tables lack conformed time dimensions and contain redundant nation/region relationships traversed twice (customer and supplier paths), creating potential for inconsistent analysis."
   },
   {
    "fact_dimension": 6,
@@ -25,7 +25,7 @@
    "naming": 8,
    "redundancy": 5,
    "overall": 6,
-   "justification": "The schema correctly identifies lineitem as the primary fact table with clear grain (order-line detail), and dimensions are mostly well-structured. However, semantic quality is weakened by: (1) ambiguous dual nation/region hierarchies creating redundancy in relationships, (2) missing explicit time dimension despite multiple dates in lineitem/orders, (3) unclear measure semantics (extended_price vs. totalprice relationship), and (4) redundant nation table traversal paths. The design is usable for analysis but requires careful navigation and contains design inconsistencies that could cause interpretation errors."
+   "justification": "This is a normalized OLTP schema, not a dimensional OLAP schema. While it preserves all source data and has clear naming, it lacks dimensional design fundamentals: facts and dimensions are not separated, there is redundant nation/region traversal via two paths (customer and supplier), and the time dimension is implicit rather than explicit. The lineitem grain is clear, but the schema requires complex joins for analysis rather than supporting it naturally."
   }
  ],
  "original|rich": [
@@ -34,27 +34,27 @@
    "grain": 8,
    "hierarchies_time": 5,
    "naming": 8,
-   "redundancy": 8,
+   "redundancy": 7,
    "overall": 7,
-   "justification": "This is a normalized OLTP-derived schema that functions adequately as an analytical schema. Facts and dimensions are correctly identified with clear grains and proper measure classifications. However, the time dimension is underdeveloped (dates embedded in fact tables rather than as a proper conformed dimension), and some dimensional attributes lack explicit hierarchies. The schema is semantically sound for OLAP but would benefit from a formal time dimension and explicit hierarchy definitions to fully support dimensional analysis."
+   "justification": "The schema correctly identifies facts (lineitem, orders) and dimensions (customer, part, supplier, nation, region) with clear grains and proper measure classification. However, time hierarchy is underdeveloped (dates exist but no explicit time dimension), and some redundancy exists in denormalized nation/region links. Otherwise, a solid normalized dimensional model."
   },
   {
-   "fact_dimension": 9,
-   "grain": 9,
+   "fact_dimension": 7,
+   "grain": 8,
    "hierarchies_time": 5,
-   "naming": 9,
-   "redundancy": 8,
-   "overall": 8,
-   "justification": "The schema correctly identifies fact tables (lineitem, orders) and dimension tables (customer, part, supplier, nation, region) with clear grains and properly classified measures. Naming is consistent and unambiguous. The main weakness is the time dimension: only raw DATE columns exist (o_orderdate, l_shipdate, l_commitdate, l_receiptdate) with no formal time dimension table or hierarchies (year/quarter/month/day), limiting temporal analysis capabilities. Minor redundancy exists in nation/region being queryable via both customer and supplier paths."
+   "naming": 8,
+   "redundancy": 7,
+   "overall": 7,
+   "justification": "This is a well-structured star/snowflake schema with clear fact tables (lineitem, orders) and dimensions (customer, part, supplier, nation, region). Grain is explicitly documented and correctly separated. Main weaknesses: time dimension is implicit (only dates in fact tables, no dedicated time dimension with hierarchies), and semi-additive measures lack enforcement mechanisms. Naming is clear and consistent; minor redundancy exists in nation appearing via both customer and supplier paths."
   },
   {
-   "fact_dimension": 8,
-   "grain": 9,
+   "fact_dimension": 7,
+   "grain": 8,
    "hierarchies_time": 5,
-   "naming": 9,
-   "redundancy": 8,
+   "naming": 8,
+   "redundancy": 7,
    "overall": 7,
-   "justification": "This is a well-structured star schema with clear fact tables (lineitem, orders) and dimension tables (customer, part, supplier, nation, region). Facts and dimensions are correctly identified, grains are explicit and well-separated, and naming is consistent and clear. However, the time dimension is implicit (only DATE columns in orders and lineitem) with no explicit calendar hierarchy, limiting temporal analysis capabilities. Minor redundancy exists in the nation table appearing via multiple paths (customer\u2192nation, supplier\u2192nation) but this is acceptable for analytical querying."
+   "justification": "The schema correctly identifies facts (lineitem, orders) and dimensions (customer, part, supplier, nation, region), with clear grains and proper measure classification. However, time hierarchy is underdeveloped (dates lack explicit dimension tables), and some redundancy exists in dimensional attributes (nation/region relationships replicate across customer and supplier). Overall, it is a sound normalized dimensional design with minor semantic gaps."
   }
  ],
  "star|basic": [
@@ -62,19 +62,10 @@
    "fact_dimension": 9,
    "grain": 9,
    "hierarchies_time": 8,
-   "naming": 9,
+   "naming": 8,
    "redundancy": 7,
    "overall": 8,
-   "justification": "This is a well-designed star schema with clear fact/dimension separation, unambiguous grain at line-item level, and strong naming conventions. Minor weaknesses include geographic hierarchy redundancy (nation/region appear in multiple dimensions) and a single time dimension that could support additional calendar attributes (quarter, fiscal period) for richer temporal analysis."
-  },
-  {
-   "fact_dimension": 9,
-   "grain": 9,
-   "hierarchies_time": 8,
-   "naming": 8,
-   "redundancy": 6,
-   "overall": 8,
-   "justification": "This is a well-structured star schema with clear fact-dimension separation, unambiguous grain (line-item level), and meaningful hierarchies. The primary weakness is moderate redundancy: nation and region appear in both dim_customer and dim_supplier (creating potential for inconsistency), and the date dimension could benefit from fiscal hierarchy attributes. Naming is clear and consistent, though some abbreviations (lo_, d_, c_) may reduce intuitiveness."
+   "justification": "This is a well-structured star schema with clear fact/dimension separation, unambiguous grain (line-item level), and proper hierarchical support. Minor weaknesses include redundant geographic attributes across customer and supplier dimensions, and the time dimension lacks quarter/season classifications that would enhance analytical flexibility."
   },
   {
    "fact_dimension": 9,
@@ -83,18 +74,36 @@
    "naming": 8,
    "redundancy": 7,
    "overall": 8,
-   "justification": "This is a well-structured star schema with clear fact/dimension separation, unambiguous grain (line-item level), and strong dimensional design. Minor weaknesses include modest redundancy (nation/region in both customer and supplier dimensions) and limited time hierarchy depth, but these are minor in a textbook OLAP implementation."
+   "justification": "This is a well-structured star schema with clear fact/dimension separation, unambiguous grain (line item level), and strong dimensional hierarchies. Minor weaknesses: geographic attributes (nation/region) are denormalized across multiple dimensions rather than normalized into separate geography dimensions, and the time dimension lacks quarter or fiscal period hierarchies. Overall, a textbook OLAP design suitable for order-processing analysis."
+  },
+  {
+   "fact_dimension": 9,
+   "grain": 9,
+   "hierarchies_time": 8,
+   "naming": 8,
+   "redundancy": 7,
+   "overall": 8,
+   "justification": "This is a well-structured star schema with correct fact/dimension separation, clear line-item grain, and comprehensive dimensional context. Minor weaknesses include geographic redundancy across dimensions (nation/region in both customer and supplier) and lack of a shipdate dimension, but these do not significantly impair analytical clarity."
   }
  ],
  "star|rich": [
   {
    "fact_dimension": 9,
    "grain": 9,
-   "hierarchies_time": 7,
-   "naming": 8,
+   "hierarchies_time": 8,
+   "naming": 9,
    "redundancy": 7,
    "overall": 8,
-   "justification": "This is a well-designed star schema with clear separation of facts and dimensions, consistent grain at line-item level, and correct measure classifications. Minor weaknesses: the time dimension lacks a proper calendar hierarchy table (year-month-day levels as separate attributes rather than normalized hierarchy), and some redundancy exists with geographic attributes (nation/region) duplicated in both dim_customer and dim_supplier, creating potential for inconsistency in analytical queries."
+   "justification": "This is a well-structured star schema with clear fact/dimension separation, unambiguous grain at the order-line level, and consistent naming conventions. Minor weaknesses include geographic hierarchy duplication across dimensions (nation/region appear in both customer and supplier) and the time dimension lacks complete fiscal/holiday context, but these do not impede analytical clarity."
+  },
+  {
+   "fact_dimension": 9,
+   "grain": 9,
+   "hierarchies_time": 8,
+   "naming": 9,
+   "redundancy": 7,
+   "overall": 8,
+   "justification": "This is a well-structured star schema with clear fact/dimension separation, unambiguous grain at order-line level, and excellent naming conventions. Minor weaknesses include geographic hierarchy redundancy (nation/region duplicated across dims) and lack of explicit time hierarchy navigation in the date dimension, but these do not significantly impair analytical capability."
   },
   {
    "fact_dimension": 9,
@@ -103,16 +112,7 @@
    "naming": 8,
    "redundancy": 7,
    "overall": 8,
-   "justification": "Well-structured star schema with clear fact/dimension separation, consistent grain at order-line level, and proper measure classification. Minor weaknesses: time dimension lacks quarter/season hierarchies; redundant geographic attributes (nation, region) exist in both customer and supplier dimensions; naming convention switches between prefixes (dim_/fact_ vs. column prefixes c_/d_/p_/s_/lo_)."
-  },
-  {
-   "fact_dimension": 9,
-   "grain": 9,
-   "hierarchies_time": 7,
-   "naming": 8,
-   "redundancy": 7,
-   "overall": 8,
-   "justification": "This is a clean, textbook star schema with correct fact/dimension separation, unambiguous grain at order-line level, and proper measure classification. Minor weaknesses: time dimension lacks quarter/fiscal hierarchy levels, and geographic attributes (nation, region) are denormalized across multiple dimensions rather than normalized into separate hierarchy tables. Naming is clear and consistent with TPC-H conventions."
+   "justification": "Classic star schema with correctly identified facts and dimensions, unambiguous grain at order-line level, and proper measure classification. Time dimension is complete but lacks explicit hierarchy metadata. Minor redundancy in geographic attributes (nation/region in both customer and supplier) and naming could be more consistent (dimension prefix 'dim_' vs. 'lo_' prefix inconsistency in fact table)."
   }
  ],
  "star_full|basic": [
@@ -123,16 +123,16 @@
    "naming": 7,
    "redundancy": 4,
    "overall": 6,
-   "justification": "The schema correctly identifies facts and dimensions with a well-designed time hierarchy, but suffers from significant redundancy (denormalized nation/region in customer and supplier dimensions, multiple fact tables at unclear grains) and ambiguous fact table purposes that weaken semantic clarity. The grain of fact_orders versus fact_lineorder is particularly unclear."
+   "justification": "The schema correctly identifies facts and dimensions, and the time dimension is well-structured with meaningful hierarchies. However, semantic quality is undermined by significant redundancy (denormalized nation/region data in customer and supplier dimensions, duplicate fact tables with unclear separation), unclear grain boundaries between fact_lineorder and fact_orders, and ambiguous role of fact_partsupp. The design appears to conflate multiple analytical perspectives without cleanly separating them."
   },
   {
-   "fact_dimension": 5,
-   "grain": 4,
+   "fact_dimension": 6,
+   "grain": 5,
    "hierarchies_time": 8,
    "naming": 7,
-   "redundancy": 3,
-   "overall": 5,
-   "justification": "The schema has fundamental grain confusion with multiple fact tables at different levels (lineorder at line-item, orders at order, partsupp at supplier-part) creating ambiguity about which table answers which questions. Significant denormalization and data redundancy exist (nation/region replicated in customer/supplier dims, multiple date columns in lineorder), and unclear semantics around dimensional attributes vs. facts (lo_orderstatus, lo_orderpriority belong in orders, not lineorder). Time hierarchy is well-structured, but overall semantic clarity is compromised by conflicting design patterns."
+   "redundancy": 4,
+   "overall": 6,
+   "justification": "The schema correctly identifies facts and dimensions with a clear primary fact table (fact_lineorder), but suffers from significant redundancy (denormalized nation/region in dim_customer and dim_supplier, multiple date columns in fact_lineorder), unclear grain separation (fact_orders and fact_partsupp lack proper grain documentation and relationships), and mixed operational/analytical attributes in the fact table. The time dimension is well-structured, and naming is generally clear, but the redundancy and grain ambiguities undermine analytical clarity."
   },
   {
    "fact_dimension": 6,
@@ -141,7 +141,7 @@
    "naming": 7,
    "redundancy": 4,
    "overall": 6,
-   "justification": "The schema correctly identifies facts and dimensions with a clear primary fact table (fact_lineorder), but suffers from redundant attributes in dimensions (nation/region denormalized into customer/supplier), unclear grain separation between fact_lineorder and fact_orders, and an orphaned fact_partsupp table. The time dimension is well-structured with useful hierarchies, and naming is generally clear, but semantic cohesion is weakened by denormalization and unrelated fact tables that blur analytical intent."
+   "justification": "The schema correctly identifies facts and dimensions with a strong primary fact table (fact_lineorder), but suffers from significant semantic redundancy (denormalized nation/region in customer and supplier dimensions, duplicate facts at different grains) and unclear grain separation between fact_lineorder and fact_orders. Time hierarchies are well-structured; naming is generally clear but could be more consistent."
   }
  ],
  "star_full|rich": [
@@ -151,8 +151,8 @@
    "hierarchies_time": 8,
    "naming": 8,
    "redundancy": 5,
-   "overall": 6,
-   "justification": "The schema correctly separates facts from dimensions and uses clear naming conventions, but suffers from significant semantic issues: (1) denormalized attributes (c_nation, c_region, s_nation, s_region) duplicate dimension information, creating maintenance risk; (2) three fact tables with overlapping grains (fact_orders appears redundant given fact_lineorder contains order-level data via lo_orderkey) create ambiguity about when to use each; (3) fact_lineorder contains non-factual columns (lo_orderstatus, lo_orderpriority, lo_clerk, lo_shipinstruct, lo_shipmode) that belong in fact_orders or dimensions; (4) the relationship between fact_lineorder and fact_orders is unclear semantically\u2014why is o_totalprice separate from line-item revenue? This mixing of grains and denormalization undermines analytical clarity despite good hierarchies and naming."
+   "overall": 7,
+   "justification": "The schema correctly identifies facts and dimensions with clear grain definitions, and the time dimension is well-structured. However, significant redundancy exists: c_nation/c_region and s_nation/s_region duplicate hierarchical data already accessible through foreign keys; fact_partsupp's grain (part-supplier combination) conflicts semantically with its use in fact_lineorder; and multiple date columns in fact_lineorder lack corresponding date keys. These redundancies create ambiguity and maintenance risk despite preserving source information."
   },
   {
    "fact_dimension": 7,
@@ -161,7 +161,7 @@
    "naming": 8,
    "redundancy": 5,
    "overall": 6,
-   "justification": "The schema correctly identifies facts and dimensions with clear grain definitions, and the time dimension is well-structured. However, semantic quality is weakened by redundant denormalization (c_nation, c_region, s_nation, s_region duplicating dim_nation/dim_region data), confusing fact table relationships (fact_lineorder's reference to fact_orders violates fact table independence), and measures of conflicting grains in fact_lineorder (o_totalprice is order-grain but stored in line-grain table). These design choices create ambiguity in analytical queries and violate dimensional modeling principles."
+   "justification": "The schema correctly identifies facts and dimensions with clear grain definitions, and the time dimension is well-structured with useful hierarchies. However, significant semantic weaknesses include: (1) redundant denormalization in dimensions (c_nation, c_region in dim_customer and s_nation, s_region in dim_supplier duplicate dim_nation/dim_region relationships), (2) three fact tables at different grains without clear separation logic (fact_lineorder, fact_orders, fact_partsupp), (3) mixing of non-date foreign keys and raw dates in fact_lineorder (lo_shipdate, lo_commitdate, lo_receiptdate as DATE rather than datekeys), and (4) ambiguous grain handling where o_totalprice is additive only at order grain but sits in a table joined by many line items. These issues create analysis pitfalls despite correct dimensional fundamentals."
   },
   {
    "fact_dimension": 7,
@@ -170,7 +170,7 @@
    "naming": 8,
    "redundancy": 5,
    "overall": 6,
-   "justification": "The schema correctly identifies facts and dimensions with clear grain definitions, and the time dimension is well-structured with useful hierarchies. However, semantic quality is weakened by redundant denormalized attributes (c_nation, c_region, s_nation, s_region duplicating dimension lookups), mixed grains across fact tables without clear separation of concerns (fact_orders appears underutilized), and non-additive measures stored in dimensions (p_retailprice, s_acctbal) that complicate aggregation semantics. The schema is functionally sound but violates dimensional design purity in ways that obscure analytical intent."
+   "justification": "Schema correctly identifies facts and dimensions with clear grain declarations, and the time dimension is well-structured. However, significant semantic weaknesses exist: (1) redundant denormalization in dimensions (c_nation/c_region in dim_customer duplicates dim_nation/dim_region relationships; same for supplier), (2) grain conflicts\u2014o_totalprice in fact_orders cannot be summed with line-item measures from fact_lineorder without double-counting, (3) fact_partsupp blurs the line between master data and fact table, and (4) lo_shipdate, lo_commitdate, lo_receiptdate stored as raw DATE in fact_lineorder instead of FK to dim_date, breaking dimensional discipline. These issues create analysis ambiguity despite correct overall structure."
   }
  ],
  "heuristic|basic": [
@@ -181,25 +181,25 @@
    "naming": 8,
    "redundancy": 4,
    "overall": 6,
-   "justification": "The schema correctly identifies fact_lineitem as the core transactional fact table with appropriate measures, and grain is clearly line-item level. However, semantic quality is undermined by poor dimensional design: dim_orders conflates order header facts with customer/nation/region dimensions, creating a hybrid that violates dimensional modeling principles. Significant redundancy exists\u2014nation and region attributes are denormalized into both dim_orders and dim_supplier, and dim_partsupp lacks clear dimensional role. Time dimension is absent; multiple dates in fact_lineitem are unstructured. While naming is clear and source preservation is noted as acceptable, the dimensional architecture sacrifices analytical clarity."
+   "justification": "The schema correctly identifies fact_lineitem as the core transactional fact table with clear grain (line item level), but suffers from significant semantic redundancy: dim_orders conflates order headers with customer and geography dimensions, dim_supplier embeds nation/region hierarchies, and multiple date columns lack a proper time dimension. While naming is clear and relationships are explicit, the design violates dimensional modeling principles by embedding hierarchical attributes within dimensions rather than normalizing them, creating update anomalies and analytical ambiguity."
   },
   {
    "fact_dimension": 6,
    "grain": 7,
    "hierarchies_time": 5,
-   "naming": 7,
+   "naming": 8,
    "redundancy": 4,
    "overall": 6,
-   "justification": "The schema correctly identifies fact_lineitem as the core transactional fact table with appropriate measures, and grain is clear at line-item level. However, significant semantic weaknesses exist: (1) dim_orders conflates order header facts (o_totalprice) with dimensional attributes, blurring the line between facts and dimensions; (2) customer, nation, and region data are redundantly embedded in both dim_orders and dim_supplier rather than normalized into separate reusable dimensions; (3) time dimension is missing\u2014dates exist as raw columns without hierarchies; (4) dim_partsupp mixes dimensional attributes (availability, cost) that could be transactional. The design preserves source data but sacrifices dimensional clarity and reusability."
+   "justification": "The schema correctly identifies fact_lineitem as the core transactional fact table with clear grain (line item level), but suffers from significant redundancy: dim_orders conflates order headers with denormalized customer/nation/region data, and dim_supplier similarly embeds nation/region attributes. Time hierarchies are absent (only raw dates exist). While naming is clear and relationships are well-defined, the denormalization violates dimensional best practices and creates maintenance complexity."
   },
   {
    "fact_dimension": 6,
    "grain": 7,
    "hierarchies_time": 5,
-   "naming": 7,
+   "naming": 8,
    "redundancy": 4,
    "overall": 6,
-   "justification": "The schema correctly identifies fact_lineitem as the core fact table with appropriate measures, and grain is clear at line-item level. However, semantic quality is undermined by significant redundancy: dim_orders conflates order headers with denormalized customer/nation/region data (violating dimensional normalization), and dim_supplier similarly embeds nation/region attributes. Time hierarchies are missing (no date dimension), and multiple date columns in fact_lineitem lack explicit hierarchy support. While naming is mostly clear and relationships are logical, the denormalization pattern creates maintenance complexity and ambiguity about which attributes belong to which entity, reducing analytical clarity."
+   "justification": "The schema correctly identifies fact_lineitem as the core transactional fact table with appropriate measures, and maintains clear grain at line-item level. However, significant semantic weaknesses exist: dim_orders conflates a transaction header with customer and geography data (should be separate dimensions), dim_supplier and dim_orders both embed nation/region hierarchies redundantly, time dimensions are absent despite multiple date columns, and the placement of o_totalprice in dim_orders (a rollup measure) violates dimensional design principles. While naming is clear and relationships are explicit, the design creates ambiguity about where aggregations should occur and duplicates hierarchical context across multiple tables."
   }
  ],
  "heuristic|rich": [
@@ -210,7 +210,7 @@
    "naming": 8,
    "redundancy": 4,
    "overall": 6,
-   "justification": "The schema correctly identifies fact_lineitem as the transactional fact table and maintains appropriate grain separation, but suffers from significant semantic issues: dimension tables (dim_orders, dim_part, dim_partsupp, dim_supplier) inappropriately embed hierarchical attributes and denormalize nation/region data, creating redundancy and ambiguity; time dimensions lack explicit hierarchy support; and the mixing of dimension and fact characteristics undermines classical dimensional modeling principles despite preserving source data."
+   "justification": "The schema correctly identifies fact_lineitem as the core transactional fact table with clear grain at order-line level, and grains are mostly kept apart. However, semantic quality is significantly compromised by embedding dimension attributes (customer, nation, region) directly into dim_orders and dim_supplier rather than normalizing them into separate dimension tables. This creates redundancy, violates dimensional design principles, and complicates time-varying dimension handling. Time hierarchies are weak (only raw dates provided, no time dimension table). Naming is clear but the dimensional structure is not textbook-compliant."
   },
   {
    "fact_dimension": 6,
@@ -219,7 +219,7 @@
    "naming": 8,
    "redundancy": 4,
    "overall": 6,
-   "justification": "The schema correctly identifies one proper fact table (fact_lineitem) and multiple dimension tables, but conflates orders with dimensions by storing it as dim_orders\u2014a 1.5M row table that mixes order facts with denormalized customer/nation/region context. Grain is clear for each table but the fact-dimension boundary is blurred. Multiple date columns exist without a proper time dimension, and significant redundancy occurs through denormalized nation and region attributes in both dim_orders and dim_supplier, plus customer attributes in dim_orders that should be in a separate dim_customer. Naming is clear and explicit, but the semantic model lacks the clean separation needed for robust analytics."
+   "justification": "The schema correctly identifies fact_lineitem as the core transactional fact table and maintains proper grain separation, with clear naming conventions. However, significant semantic weaknesses exist: dim_orders is a hybrid (mixing order headers with denormalized customer/nation/region data, blurring fact/dimension boundaries), hierarchies are not explicitly modeled (nation-region relationships are buried in denormalized columns), and substantial redundancy occurs across tables (nation and region attributes duplicated in dim_orders, dim_supplier, and implicitly in dim_partsupp). The schema is usable but violates dimensional design principles through over-denormalization and lacks explicit hierarchy structures."
   },
   {
    "fact_dimension": 6,
@@ -228,7 +228,7 @@
    "naming": 8,
    "redundancy": 4,
    "overall": 6,
-   "justification": "The schema correctly identifies fact and dimension tables with clear grains, but suffers from significant redundancy: nation and region attributes are denormalized into both dim_orders and dim_supplier, and dim_orders conflates order facts with customer and geographic dimensions. Time hierarchies exist but are fragmented across multiple date columns without a dedicated time dimension. Naming is clear and measure additivity is well-documented, but the denormalization weakens dimensional purity and introduces maintenance risk."
+   "justification": "The schema correctly identifies fact_lineitem as the core transactional fact table and maintains proper grain separation, but suffers from significant semantic flaws: dimension tables (dim_orders, dim_part, dim_partsupp, dim_supplier) inappropriately embed measures and contain duplicated hierarchy attributes (nation/region embedded in multiple tables), violating dimensional design principles and creating ambiguity about which copy to use for analysis. Time dimensions lack proper hierarchy support. Source preservation was prioritized over clean dimensional modeling."
   }
  ],
  "S0000000|basic": [
@@ -239,7 +239,7 @@
    "naming": 8,
    "redundancy": 4,
    "overall": 5,
-   "justification": "The schema correctly identifies facts and dimensions but suffers from mixed grain in fact tables (lineorder vs. orders at different levels), significant redundancy with duplicate nation/region hierarchies and overlapping fact tables, and incomplete time dimension formalization. Naming is clear and hierarchies exist but are not properly abstracted, limiting analytical clarity."
+   "justification": "The schema correctly identifies facts and dimensions but suffers from significant grain confusion (fact_lineorder and fact_orders at different grains without clear separation), duplicated nation/region hierarchies for customers and suppliers, and missing proper time dimension tables. Naming is clear but the dimensional structure needs refinement."
   },
   {
    "fact_dimension": 6,
@@ -248,7 +248,7 @@
    "naming": 8,
    "redundancy": 4,
    "overall": 5,
-   "justification": "The schema correctly identifies facts and dimensions but suffers from significant grain confusion (fact_lineorder and fact_orders at different grains without clear conformation), redundant dimension hierarchies (nation-region appears twice), and missing time dimension. Naming is clear and consistent, but the dual-fact-table approach creates semantic ambiguity for analysis."
+   "justification": "The schema correctly identifies facts and dimensions, but suffers from poor grain separation (fact_lineorder and fact_orders at different grains without clear conformation), significant redundancy (duplicate nation/region hierarchies for customer and supplier, operational attributes in facts), and lacks a proper time dimension. Naming is clear and hierarchies are present but underutilized."
   },
   {
    "fact_dimension": 6,
@@ -256,19 +256,28 @@
    "hierarchies_time": 6,
    "naming": 8,
    "redundancy": 4,
-   "overall": 6,
-   "justification": "The schema correctly identifies facts and dimensions but suffers from significant grain confusion (fact_lineorder and fact_orders at different grains without clear conformation path), redundant nation/region hierarchies, and ambiguous fact-to-fact relationships. Naming is clear and hierarchies exist, but semantic clarity is compromised by structural issues."
+   "overall": 5,
+   "justification": "The schema correctly identifies facts and dimensions, but suffers from critical grain confusion: fact_lineorder and fact_orders represent different business events at different granularities (line-item vs. order-header), yet are linked as if one is a dimension of the other. This creates semantic ambiguity and violates dimensional design principles. Additionally, dim_nation is duplicated in relationships (customer and supplier nations), and fact_partsupp's role is unclear (dimension masquerading as fact). Naming is clear and hierarchies exist, but the fundamental grain conflict undermines analytical reliability."
   }
  ],
  "S0000000|rich": [
   {
-   "fact_dimension": 8,
-   "grain": 7,
+   "fact_dimension": 9,
+   "grain": 8,
    "hierarchies_time": 5,
-   "naming": 8,
-   "redundancy": 7,
+   "naming": 9,
+   "redundancy": 8,
    "overall": 7,
-   "justification": "The schema correctly identifies facts and dimensions with clear grains and mostly unambiguous names. However, time hierarchies are underdeveloped (raw dates only, no time dimension), and grain mixing between fact_orders and fact_lineorder creates subtle aggregation risks. Semi-additive measures in dimensions (c_acctbal, s_acctbal) present analytical challenges."
+   "justification": "The schema correctly identifies facts and dimensions with clear grain declarations and proper measure classifications. However, the time dimension is missing entirely\u2014dates are embedded as attributes in fact tables rather than linked to a proper dim_time table, limiting temporal analysis capabilities. Otherwise, naming is excellent and the star/snowflake structure is well-designed."
+  },
+  {
+   "fact_dimension": 9,
+   "grain": 8,
+   "hierarchies_time": 6,
+   "naming": 9,
+   "redundancy": 8,
+   "overall": 8,
+   "justification": "The schema correctly identifies facts and dimensions with clear grain declarations and proper measure classification. Minor weaknesses include incomplete time dimension hierarchy (dates exist but no explicit dim_time table) and lack of explicit time dimension surrogate keys in fact tables, though the semantic separation and naming are textbook-quality."
   },
   {
    "fact_dimension": 9,
@@ -277,27 +286,18 @@
    "naming": 9,
    "redundancy": 8,
    "overall": 7,
-   "justification": "The schema correctly separates facts from dimensions with clear grain definitions and excellent naming conventions. However, temporal hierarchy support is weak (only raw dates, no time dimension table), and there are minor grain-mixing risks with semi-additive measures in dimensions that could confuse analysis if not carefully documented."
-  },
-  {
-   "fact_dimension": 9,
-   "grain": 8,
-   "hierarchies_time": 5,
-   "naming": 9,
-   "redundancy": 8,
-   "overall": 7,
-   "justification": "The schema correctly separates facts from dimensions with clear grain definitions and excellent naming conventions. However, the time dimension is absent (dates exist only as attributes in fact tables), and there is some semantic ambiguity around o_totalprice being additive only at order grain while lineorder facts exist at finer granularity, creating potential for misaggregation."
+   "justification": "The schema correctly identifies facts and dimensions with clear grain definitions and excellent naming conventions. However, the time dimension is completely absent (only raw DATE columns in facts), and there are minor semantic issues: o_totalprice is grain-dependent (should not appear in a fact table), and multiple dates in fact_lineorder lack a coherent time hierarchy for analysis."
   }
  ],
  "S0110000|basic": [
   {
    "fact_dimension": 6,
    "grain": 5,
-   "hierarchies_time": 7,
+   "hierarchies_time": 6,
    "naming": 8,
    "redundancy": 4,
    "overall": 6,
-   "justification": "The schema correctly identifies facts and dimensions but suffers from significant semantic issues: fact_orders and fact_lineorder represent different grains (order vs. line item) yet are related fact tables without clear separation of concerns; dim_customer and dim_supplier denormalize nation and region data already available in dedicated dimensions, creating redundancy; fact_lineorder also joins to fact_partsupp (a dimension-like table), violating grain clarity. Time hierarchies are present but underutilized. Names are clear, but the conflation of facts at different grains undermines the dimensional model's analytical integrity."
+   "justification": "The schema correctly identifies facts and dimensions but suffers from significant semantic issues: multiple fact tables at different grains without clear separation, denormalized dimensions (dim_customer and dim_supplier contain nation/region data duplicating dim_nation/dim_region), and an unusual fact-to-fact relationship that conflates order-level and line-item-level grain. Naming is clear and hierarchies exist, but the dimensional redundancy and grain ambiguity undermine analytical clarity."
   },
   {
    "fact_dimension": 6,
@@ -306,16 +306,16 @@
    "naming": 8,
    "redundancy": 4,
    "overall": 6,
-   "justification": "The schema correctly identifies facts and dimensions, and naming is clear. However, semantic quality is undermined by significant redundancy (denormalized nation/region in dim_customer and dim_supplier, duplicate facts at different grains without clear separation), ambiguous grain mixing (fact_orders and fact_lineorder at different levels but interconnected), and fact_partsupp's unclear role. These issues create analysis ambiguity despite the preserved source structure."
+   "justification": "The schema correctly identifies facts and dimensions, but suffers from significant grain confusion (fact_lineorder and fact_orders at different grains without clear separation), substantial denormalization creating redundant attributes (c_nation/c_region, s_nation/s_region duplicate dimension data), and an awkward fact_orders embedded within a lineorder context. Naming is clear and time hierarchies are present, but semantic clarity is compromised by grain mixing and redundancy."
   },
   {
    "fact_dimension": 6,
    "grain": 5,
-   "hierarchies_time": 7,
+   "hierarchies_time": 6,
    "naming": 8,
    "redundancy": 4,
-   "overall": 6,
-   "justification": "The schema correctly identifies facts and dimensions but suffers from significant grain ambiguity (fact_lineorder and fact_orders at different levels), substantial denormalization in dimension tables (nation/region attributes duplicated in dim_customer and dim_supplier), and an unusual fact-to-fact relationship that complicates the logical model. Naming and time hierarchies are reasonably clear, but semantic quality is compromised by redundancy and structural confusion."
+   "overall": 5,
+   "justification": "The schema correctly identifies facts and dimensions, but suffers from significant grain confusion (fact_lineorder and fact_orders at different grains, fact_partsupp unclear), substantial denormalization in dimensions (nation/region embedded in customer and supplier), and an unusual fact-to-fact relationship that violates dimensional design principles. Naming is clear but redundancy issues undermine overall semantic quality."
   }
  ],
  "S0110000|rich": [
@@ -326,25 +326,25 @@
    "naming": 9,
    "redundancy": 6,
    "overall": 7,
-   "justification": "The schema correctly identifies facts and dimensions with clear grains and excellent naming conventions. However, the time dimension is missing (dates exist only as attributes in fact tables), and there is moderate redundancy: denormalized nation/region in both dim_customer and dim_supplier, plus a weak dimensional relationship (fact_lineorder \u2192 fact_orders) that violates typical star schema purity."
-  },
-  {
-   "fact_dimension": 9,
-   "grain": 9,
-   "hierarchies_time": 6,
-   "naming": 8,
-   "redundancy": 6,
-   "overall": 7,
-   "justification": "The schema correctly separates facts from dimensions with clear grain definitions and proper measure classifications. However, denormalized nation/region attributes in customer and supplier dimensions create redundancy, and the time dimension is entirely absent despite multiple date columns in facts, limiting temporal analysis capabilities."
+   "justification": "The schema correctly identifies facts and dimensions with clear grain definitions and excellent naming conventions. However, time hierarchies are underdeveloped (dates lack calendar dimension), and redundant denormalization of nation/region names in customer and supplier dimensions creates maintenance risk and analytical ambiguity."
   },
   {
    "fact_dimension": 9,
    "grain": 8,
-   "hierarchies_time": 6,
+   "hierarchies_time": 5,
    "naming": 9,
    "redundancy": 6,
    "overall": 7,
-   "justification": "The schema correctly identifies facts and dimensions with clear grains and excellent naming conventions. However, it suffers from modest weaknesses: time dimensions lack explicit hierarchy tables (dates are raw), and redundant denormalized attributes (c_nation, c_region, s_nation, s_region) duplicate foreign key information available through dim_nation and dim_region, creating maintenance risk and semantic ambiguity."
+   "justification": "The schema correctly identifies facts and dimensions with clear grain definitions and excellent naming conventions. However, the time dimension is absent (only raw dates exist in fact tables), and there is redundant denormalization (c_nation, c_region in dim_customer and s_nation, s_region in dim_supplier) that creates maintenance risk and semantic ambiguity despite preserving source columns."
+  },
+  {
+   "fact_dimension": 9,
+   "grain": 8,
+   "hierarchies_time": 5,
+   "naming": 9,
+   "redundancy": 6,
+   "overall": 7,
+   "justification": "The schema correctly identifies facts and dimensions with clear grain definitions and excellent naming conventions. However, the time dimension is absent (dates are raw columns), and there is notable redundancy: denormalized nation/region attributes in both dim_customer and dim_supplier duplicate hierarchical information already in dim_nation and dim_region, undermining dimensional purity."
   }
  ],
  "S1011100|basic": [
@@ -355,7 +355,7 @@
    "naming": 6,
    "redundancy": 3,
    "overall": 5,
-   "justification": "The schema conflates order and line-item facts into a single table with mixed grains, contains significant denormalization (order attributes in fact_lineorder, dimension attributes in dim_supplier), and lacks a proper orders dimension, creating semantic confusion and redundancy despite preserving source data."
+   "justification": "The schema has a fundamentally flawed grain structure with order-level attributes mixed into a line-item fact table, and critical redundancy including denormalized supplier attributes and duplicate fact tables (fact_orders and fact_lineorder). While time hierarchies are well-designed, these major issues severely compromise analytical clarity and correctness."
   },
   {
    "fact_dimension": 5,
@@ -364,7 +364,7 @@
    "naming": 6,
    "redundancy": 3,
    "overall": 5,
-   "justification": "The schema suffers from critical grain confusion (fact_lineorder contains order-level attributes mixed with line-level facts) and significant redundancy (denormalized supplier attributes, duplicate order data across two fact tables). While dimensions and time hierarchies are reasonably well-designed, the fact table structure undermines analytical clarity and introduces ambiguity in measure semantics."
+   "justification": "The schema conflates order-level and line-item facts in fact_lineorder, creating grain ambiguity and semantic confusion. Significant redundancy exists (s_nation/s_region denormalized in dim_supplier, order attributes duplicated across tables), and fact_orders lacks clear purpose. Time dimension is well-structured but underutilized given multiple date columns in fact_lineorder."
   },
   {
    "fact_dimension": 5,
@@ -373,18 +373,18 @@
    "naming": 6,
    "redundancy": 3,
    "overall": 5,
-   "justification": "The schema conflates order-level and line-item facts into a single fact_lineorder table, creating grain ambiguity and semantic confusion. Significant redundancy exists: order attributes in fact_lineorder duplicate fact_orders, and denormalized nation/region in dim_supplier violate dimensional design. While time hierarchies are well-structured and naming is mostly clear, the fundamental fact table design undermines analytical clarity."
+   "justification": "The schema has critical structural flaws: fact_lineorder conflates order-level and line-level facts with mixed granularities, fact_orders is redundant and poorly integrated, and dim_supplier denormalizes nation/region data. While time hierarchies are present and naming is mostly clear, the severe grain confusion and semantic redundancy undermine analytical clarity and correctness."
   }
  ],
  "S1011100|rich": [
   {
-   "fact_dimension": 6,
-   "grain": 5,
+   "fact_dimension": 7,
+   "grain": 6,
    "hierarchies_time": 7,
    "naming": 6,
-   "redundancy": 4,
-   "overall": 5,
-   "justification": "The schema preserves source data but violates dimensional modeling principles by embedding order context (o_* columns) directly in fact_lineorder instead of normalizing to a separate fact_orders grain, creating grain confusion and measure ambiguity. Denormalization in dim_supplier (s_nation, s_region) and mixed additive/non-additive measures without clear guidance further weaken semantic clarity."
+   "redundancy": 5,
+   "overall": 6,
+   "justification": "The schema correctly identifies facts and dimensions with clear grain definitions, but suffers from significant redundancy (denormalized order attributes in fact_lineorder, duplicate nation/region in dim_supplier) and inconsistent naming conventions (l_* vs o_* vs lo_* prefixes). Time hierarchies are present but underutilized. The design is usable for analysis but requires careful documentation to avoid semantic confusion."
   },
   {
    "fact_dimension": 6,
@@ -393,7 +393,7 @@
    "naming": 6,
    "redundancy": 4,
    "overall": 5,
-   "justification": "The schema correctly identifies facts and dimensions but suffers from significant grain management issues (order details embedded in lineorder fact table), semantic redundancy (denormalized order attributes in lineorder, duplicate nation/region in supplier), and inconsistent naming conventions (l_/o_/lo_ prefixes). Time dimension is well-structured but underutilized across multiple date columns."
+   "justification": "The schema correctly identifies facts and dimensions but suffers from significant semantic issues: (1) fact_lineorder denormalizes order-level attributes (o_*) into a line-level fact, violating grain separation and creating redundancy; (2) dim_supplier duplicates nation and region as denormalized text rather than foreign keys; (3) the time dimension is well-structured but underutilized in fact tables; (4) naming mixes source prefixes (l_, o_, lo_) causing confusion about measure ownership. While usable for analysis, the design compromises semantic clarity and maintainability."
   },
   {
    "fact_dimension": 6,
@@ -402,7 +402,7 @@
    "naming": 6,
    "redundancy": 4,
    "overall": 5,
-   "justification": "The schema preserves source data but mixes facts and dimensions inappropriately (order attributes in lineorder fact table), violates grain separation (o_totalprice only valid at order level but stored in lineorder), contains redundant denormalization (s_nation, s_region in supplier; order columns in lineorder), and lacks a proper time dimension for non-date attributes. Time hierarchies are well-structured but semantic clarity is compromised by these fundamental design violations."
+   "justification": "The schema preserves source data well but suffers from significant semantic issues: order header data (o_*) is denormalized into the line-item fact table rather than properly normalized, creating grain confusion and redundancy; supplier dimension duplicates nation/region data already available through foreign keys; and the relationship between fact_orders and fact_lineorder is unclear. Time dimension is usable but limited. Naming is inconsistent (l_* vs o_* vs lo_* prefixes) and sometimes ambiguous."
   }
  ],
  "S1011101|basic": [
@@ -413,7 +413,16 @@
    "naming": 6,
    "redundancy": 3,
    "overall": 5,
-   "justification": "The schema has a fundamentally flawed grain design with order-level attributes mixed into line-item facts, redundant denormalization (s_nation, s_region in dim_supplier), and an unclear relationship between fact_lineorder and fact_orders. While dimensions are mostly well-structured and time hierarchies are present, the semantic clarity is significantly undermined by these design violations."
+   "justification": "The schema has a fundamentally flawed design mixing order-level and line-item facts in fact_lineorder, creating grain ambiguity and semantic confusion. Significant redundancy exists (denormalized order attributes, duplicate nation/region data, s_nation/s_region in dim_supplier), and fact_orders appears orphaned and poorly integrated. While the time dimension is well-structured and hierarchies exist, the core fact table design undermines analytical clarity."
+  },
+  {
+   "fact_dimension": 5,
+   "grain": 4,
+   "hierarchies_time": 7,
+   "naming": 6,
+   "redundancy": 4,
+   "overall": 5,
+   "justification": "The schema conflates order-level and line-item facts in fact_lineorder, creating grain ambiguity and semantic confusion. Significant redundancy exists (denormalized order attributes in line items, duplicate nation/region data in dim_supplier), and fact_orders appears orphaned. Time dimension is well-structured, but naming conventions mix prefixes (l_, o_, lo_) inconsistently. While the schema preserves source data, it violates core dimensional modeling principles around fact grain and dimension independence."
   },
   {
    "fact_dimension": 5,
@@ -422,16 +431,7 @@
    "naming": 6,
    "redundancy": 3,
    "overall": 5,
-   "justification": "The schema conflates order-level and line-item facts into a single fact_lineorder table, creating grain ambiguity and redundancy. Denormalization (s_nation, s_region in dim_supplier; o_* columns in fact_lineorder) violates dimensional principles. While time hierarchies are well-structured and naming is mostly clear, the fact-dimension separation is compromised and semantic redundancy undermines analytical clarity."
-  },
-  {
-   "fact_dimension": 5,
-   "grain": 4,
-   "hierarchies_time": 7,
-   "naming": 6,
-   "redundancy": 3,
-   "overall": 5,
-   "justification": "The schema conflates order and line-item grain in fact_lineorder, creating semantic confusion and grain violations. Significant redundancy exists (s_nation, s_region in dim_supplier; order attributes in fact_lineorder), and fact_orders appears orphaned and potentially redundant. While time hierarchies are well-structured and naming is mostly clear, the fundamental dimensional model has major structural flaws that undermine analytical clarity despite preserving source data."
+   "justification": "The schema has a fundamentally flawed architecture with mixed grains in fact_lineorder (combining line-item and order-level data), significant denormalization creating redundancy (s_nation, s_region in dim_supplier; order attributes in fact_lineorder), and an orphaned fact_orders table. While time hierarchies are well-structured and most naming is clear, the semantic integrity is compromised by poor fact-dimension separation and duplicated attributes across tables."
   }
  ],
  "S1011101|rich": [
@@ -442,7 +442,7 @@
    "naming": 6,
    "redundancy": 4,
    "overall": 5,
-   "justification": "The schema correctly identifies facts and dimensions, but suffers from significant grain violations (order attributes embedded in lineorder fact table), semantic redundancy (s_nation and s_region denormalized in supplier), and unclear measure semantics. The time dimension is well-structured, but naming conventions mix prefixes inconsistently (l_, o_, lo_, ps_), complicating semantic clarity."
+   "justification": "The schema correctly identifies facts and dimensions, but suffers from significant grain confusion (order-level attributes embedded in line-level fact table), semantic redundancy (denormalized supplier attributes, duplicate order data across tables), and inconsistent naming conventions (mixing prefixes: l_, o_, lo_, p_, s_, etc.). Time dimension is well-structured but underutilized. Usable for analysis with considerable weakness in clarity and maintainability."
   },
   {
    "fact_dimension": 6,
@@ -451,7 +451,7 @@
    "naming": 6,
    "redundancy": 4,
    "overall": 5,
-   "justification": "The schema correctly identifies facts and dimensions but suffers from significant grain and redundancy issues: fact_lineorder mixes order-level attributes with line-level facts (creating grain confusion), fact_orders appears underutilized, and dim_supplier denormalizes nation/region data already available via foreign keys. Time dimension is well-structured but underutilized across fact tables. Naming conventions are inconsistent (l_, o_, lo_ prefixes) and somewhat unclear."
+   "justification": "The schema correctly identifies facts and dimensions but suffers from significant semantic issues: denormalized order attributes in the lineorder fact table violate grain separation, duplicate attributes (s_nation, s_region in dim_supplier) create redundancy, and inconsistent naming conventions (mixed prefixes like l_, o_, lo_) reduce clarity. The time dimension is well-structured but underutilized given the multiple date columns in the fact table."
   },
   {
    "fact_dimension": 6,
@@ -460,18 +460,18 @@
    "naming": 6,
    "redundancy": 4,
    "overall": 5,
-   "justification": "The schema correctly identifies facts and dimensions, but suffers from significant semantic issues: order attributes (o_*) are denormalized into the lineorder fact table rather than properly normalized; supplier contains denormalized nation and region data; and fact_orders appears to serve no clear analytical purpose while creating grain confusion. Time dimension is well-structured but underutilized."
+   "justification": "The schema correctly identifies facts and dimensions but suffers from significant semantic issues: order attributes are denormalized into fact_lineorder creating grain confusion, dim_supplier duplicates nation/region data, and fact_orders appears redundant with fact_lineorder. The time dimension is well-structured but underutilized. While usable for analysis, these design weaknesses compromise clarity and maintainability."
   }
  ],
  "S1011111|basic": [
   {
-   "fact_dimension": 4,
-   "grain": 3,
+   "fact_dimension": 5,
+   "grain": 4,
    "hierarchies_time": 7,
    "naming": 6,
-   "redundancy": 2,
-   "overall": 4,
-   "justification": "The schema suffers from severe structural problems: fact_lineorder conflates order-level and line-item-level facts (mixing o_ and l_ prefixes), creating ambiguous grain; fact_orders is redundant and poorly integrated; and redundant comment tables violate normalization without analytical benefit. While time hierarchy is well-designed and naming is mostly clear, pervasive denormalization and grain confusion undermine semantic integrity."
+   "redundancy": 3,
+   "overall": 5,
+   "justification": "The schema has a fundamentally flawed architecture with severe grain confusion (fact_lineorder mixes line-item and order-level attributes), massive redundancy (order attributes denormalized into fact_lineorder, duplicate comment tables, denormalized supplier attributes), and unclear fact vs. dimension boundaries (fact_orders appears unused; fact_partsupp grain unclear). Time hierarchy is well-structured but cannot compensate for the core semantic problems. While source data is preserved, the design obscures rather than clarifies analytical intent."
   },
   {
    "fact_dimension": 5,
@@ -480,16 +480,16 @@
    "naming": 6,
    "redundancy": 3,
    "overall": 5,
-   "justification": "The schema preserves source data but violates dimensional design principles: fact_lineorder conflates order-level and line-level facts; order attributes (o_custkey, o_orderdate, o_orderstatus) should not reside in a line-item fact table. Massive redundancy exists through parallel comment tables and denormalized supplier attributes (s_nation, s_region). The fact_orders table is orphaned and unclear in its role. While the time dimension is well-structured and some hierarchies exist (Region\u2192Nation\u2192Customer/Supplier), the core dimensional modeling is compromised by grain confusion and design anti-patterns."
+   "justification": "The schema has critical grain and redundancy issues: fact_lineorder and fact_orders represent different grains (line-item vs. order level) yet are related, creating ambiguity; fact_lineorder duplicates order-level attributes (o_*) alongside line-item data; and parallel comment tables create semantic confusion. Time hierarchy is well-structured, but naming conventions mix prefixes inconsistently, and significant data duplication undermines the dimensional model's clarity."
   },
   {
-   "fact_dimension": 4,
-   "grain": 3,
+   "fact_dimension": 5,
+   "grain": 4,
    "hierarchies_time": 7,
    "naming": 6,
-   "redundancy": 2,
-   "overall": 4,
-   "justification": "The schema suffers from severe structural problems: fact_lineorder conflates order-level and line-level facts (mixing o_ and l_ prefixes), fact_orders is redundant and disconnected, grain is ambiguous, and comment tables duplicate data already in dimension tables rather than extending them. While time hierarchy is well-structured, widespread denormalization and data redundancy severely undermine analytical clarity."
+   "redundancy": 3,
+   "overall": 5,
+   "justification": "The schema has a fundamentally flawed grain structure with order-level attributes embedded in a line-item fact table, and severe redundancy through parallel comment tables and denormalized supplier attributes. While time hierarchies are well-designed and relationships mostly correct, the mixing of facts at different grains and widespread attribute duplication significantly undermine analytical clarity and maintainability."
   }
  ],
  "S1011111|rich": [
@@ -500,7 +500,7 @@
    "naming": 6,
    "redundancy": 4,
    "overall": 6,
-   "justification": "The schema correctly identifies facts and dimensions with clear grain definitions, but suffers from severe redundancy: nine parallel comment tables (6.8M rows) should be consolidated into dimension tables via EAV or JSON columns. Additionally, fact_lineorder embeds order-level attributes (o_custkey, o_orderstatus, o_orderdate) that belong in fact_orders, creating denormalization and maintenance risk. The dim_supplier contains duplicated nation/region data already available via foreign keys, violating dimensional purity."
+   "justification": "The schema correctly identifies facts and dimensions with clear grain definitions, but suffers from significant redundancy: nine separate comment tables (totaling 7.9M rows) duplicate keys already in their parent tables, violating normalization without analytical benefit. Additionally, fact_lineorder inappropriately embeds order-level attributes (o_custkey, o_orderstatus, o_orderdate) that belong in a separate order dimension, and dim_supplier denormalizes nation and region names despite proper FK relationships. These design choices obscure rather than clarify analytical intent."
   },
   {
    "fact_dimension": 6,
@@ -509,7 +509,7 @@
    "naming": 6,
    "redundancy": 4,
    "overall": 6,
-   "justification": "The schema correctly identifies facts and dimensions with clear grain definitions, but suffers from significant redundancy due to excessive 1:1 comment tables that should be absorbed into parent tables, and contains a confusing hybrid design where fact_lineorder embeds order attributes that belong in fact_orders, violating dimensional separation."
+   "justification": "The schema correctly identifies facts and dimensions with clear grain definitions, but suffers from significant semantic redundancy: denormalized order attributes (o_* columns) embedded in fact_lineorder violate dimensional separation; redundant dimension attributes in dim_supplier (s_nation, s_region) duplicate navigable hierarchies; and excessive proliferation of parallel comment tables creates maintainability burden. Time hierarchy is usable but incomplete (no quarter or day-of-week levels). Naming is mostly clear but inconsistent prefixes (l_, o_, lo_, p_, ps_, s_) reduce readability."
   },
   {
    "fact_dimension": 6,
@@ -518,7 +518,7 @@
    "naming": 6,
    "redundancy": 4,
    "overall": 6,
-   "justification": "The schema correctly identifies facts and dimensions with clear grain definitions, but suffers from significant redundancy through excessive 1:1 comment extension tables (10 tables duplicating source structure) and embedded order data in fact_lineorder that violates dimensional separation. The time dimension is well-structured but underutilized for dates beyond o_orderdate. Naming is inconsistent (l_ vs o_ prefixes in fact_lineorder, denormalized supplier attributes) and dim_supplier contains both foreign keys and denormalized descriptive text (s_nation, s_region)."
+   "justification": "The schema correctly identifies facts and dimensions with clear grain definitions, but suffers from significant redundancy through excessive 1:1 comment tables that fragment attributes, and semantic confusion in fact_lineorder which embeds order-level attributes. The design preserves source information but at the cost of clarity and maintainability."
   }
  ]
 }

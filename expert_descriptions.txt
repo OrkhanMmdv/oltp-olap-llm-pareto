@@ -1,0 +1,433 @@
+EXPERT EVALUATION – schemas derived from TPC-H (names hidden)
+Score each schema 1-10 for each aspect (see expert_rubric.txt).
+
+=================== SCHEMA A ===================
+TABLE dim_customer (150,000 rows)
+  columns: c_custkey BIGINT, c_name VARCHAR, c_address VARCHAR, c_nationkey INTEGER, c_phone VARCHAR, c_acctbal DECIMAL(15,2), c_mktsegment VARCHAR, c_comment VARCHAR
+  primary key: c_custkey (verified unique: yes)
+  grain: one row per customer
+  measures: c_acctbal (semi-additive (must not be summed over time))
+  relationships: c_nationkey -> dim_nation.n_nationkey (many-to-one)
+TABLE dim_nation (25 rows)
+  columns: n_nationkey INTEGER, n_name VARCHAR, n_regionkey INTEGER, n_comment VARCHAR
+  primary key: n_nationkey (verified unique: yes)
+  grain: one row per nation
+  relationships: n_regionkey -> dim_region.r_regionkey (many-to-one)
+TABLE dim_part (200,000 rows)
+  columns: p_partkey BIGINT, p_name VARCHAR, p_mfgr VARCHAR, p_brand VARCHAR, p_type VARCHAR, p_size INTEGER, p_container VARCHAR, p_retailprice DECIMAL(15,2), p_comment VARCHAR
+  primary key: p_partkey (verified unique: yes)
+  grain: one row per part
+  measures: p_retailprice (non-additive (unit price))
+TABLE dim_region (5 rows)
+  columns: r_regionkey INTEGER, r_name VARCHAR, r_comment VARCHAR
+  primary key: r_regionkey (verified unique: yes)
+  grain: one row per region
+TABLE dim_supplier (10,000 rows)
+  columns: s_suppkey BIGINT, s_name VARCHAR, s_address VARCHAR, s_nationkey INTEGER, s_phone VARCHAR, s_acctbal DECIMAL(15,2), s_comment VARCHAR
+  primary key: s_suppkey (verified unique: yes)
+  grain: one row per supplier
+  measures: s_acctbal (semi-additive (must not be summed over time))
+  relationships: s_nationkey -> dim_nation.n_nationkey (many-to-one)
+TABLE fact_lineorder (6,001,215 rows)
+  columns: l_orderkey BIGINT, l_partkey BIGINT, l_suppkey BIGINT, l_linenumber BIGINT, l_quantity DECIMAL(15,2), l_extendedprice DECIMAL(15,2), l_discount DECIMAL(15,2), l_tax DECIMAL(15,2), l_returnflag VARCHAR, l_linestatus VARCHAR, l_shipdate DATE, l_commitdate DATE, l_receiptdate DATE, l_shipinstruct VARCHAR, l_shipmode VARCHAR, l_comment VARCHAR
+  primary key: l_orderkey, l_linenumber (verified unique: yes)
+  grain: one row per order line
+  measures: l_quantity (additive); l_extendedprice (additive); l_discount (non-additive (rate, use average)); l_tax (non-additive (rate, use average))
+  relationships: l_orderkey -> fact_orders.o_orderkey (many-to-one); l_partkey -> dim_part.p_partkey (many-to-one); l_suppkey -> dim_supplier.s_suppkey (many-to-one); (l_partkey, l_suppkey) -> fact_partsupp.(ps_partkey, ps_suppkey) (many-to-one)
+TABLE fact_orders (1,500,000 rows)
+  columns: o_orderkey BIGINT, o_custkey BIGINT, o_orderstatus VARCHAR, o_totalprice DECIMAL(15,2), o_orderdate DATE, o_orderpriority VARCHAR, o_clerk VARCHAR, o_shippriority INTEGER, o_comment VARCHAR
+  primary key: o_orderkey (verified unique: yes)
+  grain: one row per order
+  measures: o_totalprice (additive only at the order grain)
+  relationships: o_custkey -> dim_customer.c_custkey (many-to-one)
+TABLE fact_partsupp (800,000 rows)
+  columns: ps_partkey BIGINT, ps_suppkey BIGINT, ps_availqty BIGINT, ps_supplycost DECIMAL(15,2), ps_comment VARCHAR
+  primary key: ps_partkey, ps_suppkey (verified unique: yes)
+  grain: one row per part-supplier
+  measures: ps_availqty (additive over parts and suppliers); ps_supplycost (non-additive (unit cost))
+  relationships: ps_partkey -> dim_part.p_partkey (many-to-one); ps_suppkey -> dim_supplier.s_suppkey (many-to-one)
+
+=================== SCHEMA B ===================
+TABLE customer (150,000 rows)
+  columns: c_custkey BIGINT, c_name VARCHAR, c_address VARCHAR, c_nationkey INTEGER, c_phone VARCHAR, c_acctbal DECIMAL(15,2), c_mktsegment VARCHAR, c_comment VARCHAR
+  primary key: c_custkey (verified unique: yes)
+  grain: one row per customer
+  measures: c_acctbal (semi-additive (must not be summed over time))
+  relationships: c_nationkey -> nation.n_nationkey (many-to-one)
+TABLE lineitem (6,001,215 rows)
+  columns: l_orderkey BIGINT, l_partkey BIGINT, l_suppkey BIGINT, l_linenumber BIGINT, l_quantity DECIMAL(15,2), l_extendedprice DECIMAL(15,2), l_discount DECIMAL(15,2), l_tax DECIMAL(15,2), l_returnflag VARCHAR, l_linestatus VARCHAR, l_shipdate DATE, l_commitdate DATE, l_receiptdate DATE, l_shipinstruct VARCHAR, l_shipmode VARCHAR, l_comment VARCHAR
+  primary key: l_orderkey, l_linenumber (verified unique: yes)
+  grain: one row per order line
+  measures: l_quantity (additive); l_extendedprice (additive); l_discount (non-additive (rate, use average)); l_tax (non-additive (rate, use average))
+  relationships: l_orderkey -> orders.o_orderkey (many-to-one); l_partkey -> part.p_partkey (many-to-one); l_suppkey -> supplier.s_suppkey (many-to-one); (l_partkey, l_suppkey) -> partsupp.(ps_partkey, ps_suppkey) (many-to-one)
+TABLE nation (25 rows)
+  columns: n_nationkey INTEGER, n_name VARCHAR, n_regionkey INTEGER, n_comment VARCHAR
+  primary key: n_nationkey (verified unique: yes)
+  grain: one row per nation
+  relationships: n_regionkey -> region.r_regionkey (many-to-one)
+TABLE orders (1,500,000 rows)
+  columns: o_orderkey BIGINT, o_custkey BIGINT, o_orderstatus VARCHAR, o_totalprice DECIMAL(15,2), o_orderdate DATE, o_orderpriority VARCHAR, o_clerk VARCHAR, o_shippriority INTEGER, o_comment VARCHAR
+  primary key: o_orderkey (verified unique: yes)
+  grain: one row per order
+  measures: o_totalprice (additive only at the order grain)
+  relationships: o_custkey -> customer.c_custkey (many-to-one)
+TABLE part (200,000 rows)
+  columns: p_partkey BIGINT, p_name VARCHAR, p_mfgr VARCHAR, p_brand VARCHAR, p_type VARCHAR, p_size INTEGER, p_container VARCHAR, p_retailprice DECIMAL(15,2), p_comment VARCHAR
+  primary key: p_partkey (verified unique: yes)
+  grain: one row per part
+  measures: p_retailprice (non-additive (unit price))
+TABLE partsupp (800,000 rows)
+  columns: ps_partkey BIGINT, ps_suppkey BIGINT, ps_availqty BIGINT, ps_supplycost DECIMAL(15,2), ps_comment VARCHAR
+  primary key: ps_partkey, ps_suppkey (verified unique: yes)
+  grain: one row per part-supplier
+  measures: ps_availqty (additive over parts and suppliers); ps_supplycost (non-additive (unit cost))
+  relationships: ps_partkey -> part.p_partkey (many-to-one); ps_suppkey -> supplier.s_suppkey (many-to-one)
+TABLE region (5 rows)
+  columns: r_regionkey INTEGER, r_name VARCHAR, r_comment VARCHAR
+  primary key: r_regionkey (verified unique: yes)
+  grain: one row per region
+TABLE supplier (10,000 rows)
+  columns: s_suppkey BIGINT, s_name VARCHAR, s_address VARCHAR, s_nationkey INTEGER, s_phone VARCHAR, s_acctbal DECIMAL(15,2), s_comment VARCHAR
+  primary key: s_suppkey (verified unique: yes)
+  grain: one row per supplier
+  measures: s_acctbal (semi-additive (must not be summed over time))
+  relationships: s_nationkey -> nation.n_nationkey (many-to-one)
+
+=================== SCHEMA C ===================
+TABLE dim_customer (150,000 rows)
+  columns: c_custkey BIGINT, c_name VARCHAR, c_address VARCHAR, c_nationkey INTEGER, c_phone VARCHAR, c_acctbal DECIMAL(15,2), c_mktsegment VARCHAR, c_comment VARCHAR
+  primary key: c_custkey (verified unique: yes)
+  grain: one row per customer
+  measures: c_acctbal (semi-additive (must not be summed over time))
+  relationships: c_nationkey -> dim_nation.n_nationkey (many-to-one)
+TABLE dim_date (2,406 rows)
+  columns: d_datekey INTEGER, d_date DATE, d_year BIGINT, d_month BIGINT, d_yearmonthnum BIGINT, d_weeknuminyear BIGINT
+  primary key: d_datekey (verified unique: yes)
+  grain: one row per date
+TABLE dim_nation (25 rows)
+  columns: n_nationkey INTEGER, n_name VARCHAR, n_regionkey INTEGER, n_comment VARCHAR
+  primary key: n_nationkey (verified unique: yes)
+  grain: one row per nation
+  relationships: n_regionkey -> dim_region.r_regionkey (many-to-one)
+TABLE dim_part (200,000 rows)
+  columns: p_partkey BIGINT, p_name VARCHAR, p_mfgr VARCHAR, p_brand VARCHAR, p_type VARCHAR, p_size INTEGER, p_container VARCHAR, p_retailprice DECIMAL(15,2), p_comment VARCHAR
+  primary key: p_partkey (verified unique: yes)
+  grain: one row per part
+  measures: p_retailprice (non-additive (unit price))
+TABLE dim_region (5 rows)
+  columns: r_regionkey INTEGER, r_name VARCHAR, r_comment VARCHAR
+  primary key: r_regionkey (verified unique: yes)
+  grain: one row per region
+TABLE dim_supplier (10,000 rows)
+  columns: s_suppkey BIGINT, s_name VARCHAR, s_address VARCHAR, s_nationkey INTEGER, s_phone VARCHAR, s_acctbal DECIMAL(15,2), s_comment VARCHAR, s_nation VARCHAR, s_region VARCHAR
+  primary key: s_suppkey (verified unique: yes)
+  grain: one row per supplier
+  measures: s_acctbal (semi-additive (must not be summed over time))
+  relationships: s_nationkey -> dim_nation.n_nationkey (many-to-one)
+TABLE fact_lineorder (6,001,215 rows)
+  columns: l_orderkey BIGINT, l_partkey BIGINT, l_suppkey BIGINT, l_linenumber BIGINT, l_quantity DECIMAL(15,2), l_extendedprice DECIMAL(15,2), l_discount DECIMAL(15,2), l_tax DECIMAL(15,2), l_returnflag VARCHAR, l_linestatus VARCHAR, l_shipdate DATE, l_commitdate DATE, l_receiptdate DATE, l_shipinstruct VARCHAR, l_shipmode VARCHAR, l_comment VARCHAR, o_custkey BIGINT, o_orderstatus VARCHAR, o_orderdate DATE, o_orderpriority VARCHAR, o_clerk VARCHAR, o_shippriority INTEGER, o_orderdatekey INTEGER, lo_revenue DECIMAL(18,4), lo_supplycost DECIMAL(18,4)
+  primary key: l_orderkey, l_linenumber (verified unique: yes)
+  grain: one row per order line
+  measures: l_quantity (additive); l_extendedprice (additive); l_discount (non-additive (rate, use average)); l_tax (non-additive (rate, use average)); lo_revenue (additive); lo_supplycost (additive)
+  relationships: l_orderkey -> fact_orders.o_orderkey (many-to-one); l_partkey -> dim_part.p_partkey (many-to-one); l_suppkey -> dim_supplier.s_suppkey (many-to-one); o_custkey -> dim_customer.c_custkey (many-to-one); o_orderdatekey -> dim_date.d_datekey (many-to-one); (l_partkey, l_suppkey) -> fact_partsupp.(ps_partkey, ps_suppkey) (many-to-one)
+  physical storage: rows are stored sorted by o_orderdate
+TABLE fact_orders (1,500,000 rows)
+  columns: o_orderkey BIGINT, o_totalprice DECIMAL(15,2), o_comment VARCHAR
+  primary key: o_orderkey (verified unique: yes)
+  grain: one row per order
+  measures: o_totalprice (additive only at the order grain)
+TABLE fact_partsupp (800,000 rows)
+  columns: ps_partkey BIGINT, ps_suppkey BIGINT, ps_availqty BIGINT, ps_supplycost DECIMAL(15,2), ps_comment VARCHAR
+  primary key: ps_partkey, ps_suppkey (verified unique: yes)
+  grain: one row per part-supplier
+  measures: ps_availqty (additive over parts and suppliers); ps_supplycost (non-additive (unit cost))
+  relationships: ps_partkey -> dim_part.p_partkey (many-to-one); ps_suppkey -> dim_supplier.s_suppkey (many-to-one)
+
+=================== SCHEMA D ===================
+TABLE dim_customer (150,000 rows)
+  columns: c_custkey BIGINT, c_name VARCHAR, c_address VARCHAR, c_nationkey INTEGER, c_phone VARCHAR, c_acctbal DECIMAL(15,2), c_mktsegment VARCHAR, c_comment VARCHAR
+  primary key: c_custkey (verified unique: yes)
+  grain: one row per customer
+  measures: c_acctbal (semi-additive (must not be summed over time))
+  relationships: c_nationkey -> dim_nation.n_nationkey (many-to-one)
+TABLE dim_date (2,406 rows)
+  columns: d_datekey INTEGER, d_date DATE, d_year BIGINT, d_month BIGINT, d_yearmonthnum BIGINT, d_weeknuminyear BIGINT
+  primary key: d_datekey (verified unique: yes)
+  grain: one row per date
+TABLE dim_nation (25 rows)
+  columns: n_nationkey INTEGER, n_name VARCHAR, n_regionkey INTEGER, n_comment VARCHAR
+  primary key: n_nationkey (verified unique: yes)
+  grain: one row per nation
+  relationships: n_regionkey -> dim_region.r_regionkey (many-to-one)
+TABLE dim_part (200,000 rows)
+  columns: p_partkey BIGINT, p_name VARCHAR, p_mfgr VARCHAR, p_brand VARCHAR, p_type VARCHAR, p_size INTEGER, p_container VARCHAR, p_retailprice DECIMAL(15,2), p_comment VARCHAR
+  primary key: p_partkey (verified unique: yes)
+  grain: one row per part
+  measures: p_retailprice (non-additive (unit price))
+TABLE dim_region (5 rows)
+  columns: r_regionkey INTEGER, r_name VARCHAR, r_comment VARCHAR
+  primary key: r_regionkey (verified unique: yes)
+  grain: one row per region
+TABLE dim_supplier (10,000 rows)
+  columns: s_suppkey BIGINT, s_name VARCHAR, s_address VARCHAR, s_nationkey INTEGER, s_phone VARCHAR, s_acctbal DECIMAL(15,2), s_comment VARCHAR, s_nation VARCHAR, s_region VARCHAR
+  primary key: s_suppkey (verified unique: yes)
+  grain: one row per supplier
+  measures: s_acctbal (semi-additive (must not be summed over time))
+  relationships: s_nationkey -> dim_nation.n_nationkey (many-to-one)
+TABLE fact_lineorder (6,001,215 rows)
+  columns: l_orderkey BIGINT, l_partkey BIGINT, l_suppkey BIGINT, l_linenumber BIGINT, l_quantity DECIMAL(15,2), l_extendedprice DECIMAL(15,2), l_discount DECIMAL(15,2), l_tax DECIMAL(15,2), l_returnflag VARCHAR, l_linestatus VARCHAR, l_shipdate DATE, l_commitdate DATE, l_receiptdate DATE, l_shipinstruct VARCHAR, l_shipmode VARCHAR, l_comment VARCHAR, o_custkey BIGINT, o_orderstatus VARCHAR, o_orderdate DATE, o_orderpriority VARCHAR, o_clerk VARCHAR, o_shippriority INTEGER, o_orderdatekey INTEGER, lo_revenue DECIMAL(18,4), lo_supplycost DECIMAL(18,4)
+  primary key: l_orderkey, l_linenumber (verified unique: yes)
+  grain: one row per order line
+  measures: l_quantity (additive); l_extendedprice (additive); l_discount (non-additive (rate, use average)); l_tax (non-additive (rate, use average)); lo_revenue (additive); lo_supplycost (additive)
+  relationships: l_orderkey -> fact_orders.o_orderkey (many-to-one); l_partkey -> dim_part.p_partkey (many-to-one); l_suppkey -> dim_supplier.s_suppkey (many-to-one); o_custkey -> dim_customer.c_custkey (many-to-one); o_orderdatekey -> dim_date.d_datekey (many-to-one); (l_partkey, l_suppkey) -> fact_partsupp.(ps_partkey, ps_suppkey) (many-to-one)
+TABLE fact_orders (1,500,000 rows)
+  columns: o_orderkey BIGINT, o_totalprice DECIMAL(15,2), o_comment VARCHAR
+  primary key: o_orderkey (verified unique: yes)
+  grain: one row per order
+  measures: o_totalprice (additive only at the order grain)
+TABLE fact_partsupp (800,000 rows)
+  columns: ps_partkey BIGINT, ps_suppkey BIGINT, ps_availqty BIGINT, ps_supplycost DECIMAL(15,2), ps_comment VARCHAR
+  primary key: ps_partkey, ps_suppkey (verified unique: yes)
+  grain: one row per part-supplier
+  measures: ps_availqty (additive over parts and suppliers); ps_supplycost (non-additive (unit cost))
+  relationships: ps_partkey -> dim_part.p_partkey (many-to-one); ps_suppkey -> dim_supplier.s_suppkey (many-to-one)
+
+=================== SCHEMA E ===================
+TABLE dim_orders (1,500,000 rows)
+  columns: o_orderkey BIGINT, o_custkey BIGINT, o_orderstatus VARCHAR, o_totalprice DECIMAL(15,2), o_orderdate DATE, o_orderpriority VARCHAR, o_clerk VARCHAR, o_shippriority INTEGER, o_comment VARCHAR, c_custkey BIGINT, c_name VARCHAR, c_address VARCHAR, c_nationkey INTEGER, c_phone VARCHAR, c_acctbal DECIMAL(15,2), c_mktsegment VARCHAR, c_comment VARCHAR, n_nationkey INTEGER, n_name VARCHAR, n_regionkey INTEGER, n_comment VARCHAR, r_regionkey INTEGER, r_name VARCHAR, r_comment VARCHAR
+  primary key: o_orderkey (verified unique: yes)
+  grain: one row per order
+  measures: o_totalprice (additive only at the order grain); c_acctbal (semi-additive (must not be summed over time))
+TABLE dim_part (200,000 rows)
+  columns: p_partkey BIGINT, p_name VARCHAR, p_mfgr VARCHAR, p_brand VARCHAR, p_type VARCHAR, p_size INTEGER, p_container VARCHAR, p_retailprice DECIMAL(15,2), p_comment VARCHAR
+  primary key: p_partkey (verified unique: yes)
+  grain: one row per part
+  measures: p_retailprice (non-additive (unit price))
+TABLE dim_partsupp (800,000 rows)
+  columns: ps_partkey BIGINT, ps_suppkey BIGINT, ps_availqty BIGINT, ps_supplycost DECIMAL(15,2), ps_comment VARCHAR
+  primary key: ps_partkey, ps_suppkey (verified unique: yes)
+  grain: one row per part-supplier
+  measures: ps_availqty (additive over parts and suppliers); ps_supplycost (non-additive (unit cost))
+  relationships: ps_partkey -> dim_part.p_partkey (many-to-one); ps_suppkey -> dim_supplier.s_suppkey (many-to-one)
+TABLE dim_supplier (10,000 rows)
+  columns: s_suppkey BIGINT, s_name VARCHAR, s_address VARCHAR, s_nationkey INTEGER, s_phone VARCHAR, s_acctbal DECIMAL(15,2), s_comment VARCHAR, n_nationkey INTEGER, n_name VARCHAR, n_regionkey INTEGER, n_comment VARCHAR, r_regionkey INTEGER, r_name VARCHAR, r_comment VARCHAR
+  primary key: s_suppkey (verified unique: yes)
+  grain: one row per supplier
+  measures: s_acctbal (semi-additive (must not be summed over time))
+TABLE fact_lineitem (6,001,215 rows)
+  columns: l_orderkey BIGINT, l_partkey BIGINT, l_suppkey BIGINT, l_linenumber BIGINT, l_quantity DECIMAL(15,2), l_extendedprice DECIMAL(15,2), l_discount DECIMAL(15,2), l_tax DECIMAL(15,2), l_returnflag VARCHAR, l_linestatus VARCHAR, l_shipdate DATE, l_commitdate DATE, l_receiptdate DATE, l_shipinstruct VARCHAR, l_shipmode VARCHAR, l_comment VARCHAR
+  primary key: l_orderkey, l_linenumber (verified unique: yes)
+  grain: one row per order line
+  measures: l_quantity (additive); l_extendedprice (additive); l_discount (non-additive (rate, use average)); l_tax (non-additive (rate, use average))
+  relationships: l_orderkey -> dim_orders.o_orderkey (many-to-one); l_partkey -> dim_part.p_partkey (many-to-one); l_suppkey -> dim_supplier.s_suppkey (many-to-one); (l_partkey, l_suppkey) -> dim_partsupp.(ps_partkey, ps_suppkey) (many-to-one)
+
+=================== SCHEMA F ===================
+TABLE customer_comments (150,000 rows)
+  columns: c_custkey BIGINT, c_comment VARCHAR
+  primary key: c_custkey (verified unique: yes)
+  grain: one row per row of the customer table (1:1 extension)
+  relationships: c_custkey -> dim_customer (one-to-one)
+TABLE dim_customer (150,000 rows)
+  columns: c_custkey BIGINT, c_name VARCHAR, c_address VARCHAR, c_nationkey INTEGER, c_phone VARCHAR, c_acctbal DECIMAL(15,2), c_mktsegment VARCHAR
+  primary key: c_custkey (verified unique: yes)
+  grain: one row per customer
+  measures: c_acctbal (semi-additive (must not be summed over time))
+  relationships: c_nationkey -> dim_nation.n_nationkey (many-to-one)
+TABLE dim_date (2,406 rows)
+  columns: d_datekey INTEGER, d_date DATE, d_year BIGINT, d_month BIGINT, d_yearmonthnum BIGINT, d_weeknuminyear BIGINT
+  primary key: d_datekey (verified unique: yes)
+  grain: one row per date
+TABLE dim_nation (25 rows)
+  columns: n_nationkey INTEGER, n_name VARCHAR, n_regionkey INTEGER
+  primary key: n_nationkey (verified unique: yes)
+  grain: one row per nation
+  relationships: n_regionkey -> dim_region.r_regionkey (many-to-one)
+TABLE dim_part (200,000 rows)
+  columns: p_partkey BIGINT, p_name VARCHAR, p_mfgr VARCHAR, p_brand VARCHAR, p_type VARCHAR, p_size INTEGER, p_container VARCHAR, p_retailprice DECIMAL(15,2)
+  primary key: p_partkey (verified unique: yes)
+  grain: one row per part
+  measures: p_retailprice (non-additive (unit price))
+TABLE dim_region (5 rows)
+  columns: r_regionkey INTEGER, r_name VARCHAR
+  primary key: r_regionkey (verified unique: yes)
+  grain: one row per region
+TABLE dim_supplier (10,000 rows)
+  columns: s_suppkey BIGINT, s_name VARCHAR, s_address VARCHAR, s_nationkey INTEGER, s_phone VARCHAR, s_acctbal DECIMAL(15,2), s_nation VARCHAR, s_region VARCHAR
+  primary key: s_suppkey (verified unique: yes)
+  grain: one row per supplier
+  measures: s_acctbal (semi-additive (must not be summed over time))
+  relationships: s_nationkey -> dim_nation.n_nationkey (many-to-one)
+TABLE fact_lineorder (6,001,215 rows)
+  columns: l_orderkey BIGINT, l_partkey BIGINT, l_suppkey BIGINT, l_linenumber BIGINT, l_quantity DECIMAL(15,2), l_extendedprice DECIMAL(15,2), l_discount DECIMAL(15,2), l_tax DECIMAL(15,2), l_returnflag VARCHAR, l_linestatus VARCHAR, l_shipdate DATE, l_commitdate DATE, l_receiptdate DATE, l_shipinstruct VARCHAR, l_shipmode VARCHAR, o_custkey BIGINT, o_orderstatus VARCHAR, o_orderdate DATE, o_orderpriority VARCHAR, o_clerk VARCHAR, o_shippriority INTEGER, o_orderdatekey INTEGER, lo_revenue DECIMAL(18,4), lo_supplycost DECIMAL(18,4)
+  primary key: l_orderkey, l_linenumber (verified unique: yes)
+  grain: one row per order line
+  measures: l_quantity (additive); l_extendedprice (additive); l_discount (non-additive (rate, use average)); l_tax (non-additive (rate, use average)); lo_revenue (additive); lo_supplycost (additive)
+  relationships: l_orderkey -> fact_orders.o_orderkey (many-to-one); l_partkey -> dim_part.p_partkey (many-to-one); l_suppkey -> dim_supplier.s_suppkey (many-to-one); o_custkey -> dim_customer.c_custkey (many-to-one); o_orderdatekey -> dim_date.d_datekey (many-to-one); (l_partkey, l_suppkey) -> fact_partsupp.(ps_partkey, ps_suppkey) (many-to-one)
+  physical storage: rows are stored sorted by o_orderdate
+TABLE fact_orders (1,500,000 rows)
+  columns: o_orderkey BIGINT, o_totalprice DECIMAL(15,2)
+  primary key: o_orderkey (verified unique: yes)
+  grain: one row per order
+  measures: o_totalprice (additive only at the order grain)
+TABLE fact_partsupp (800,000 rows)
+  columns: ps_partkey BIGINT, ps_suppkey BIGINT, ps_availqty BIGINT, ps_supplycost DECIMAL(15,2)
+  primary key: ps_partkey, ps_suppkey (verified unique: yes)
+  grain: one row per part-supplier
+  measures: ps_availqty (additive over parts and suppliers); ps_supplycost (non-additive (unit cost))
+  relationships: ps_partkey -> dim_part.p_partkey (many-to-one); ps_suppkey -> dim_supplier.s_suppkey (many-to-one)
+TABLE lineitem_comments (6,001,215 rows)
+  columns: l_orderkey BIGINT, l_linenumber BIGINT, l_comment VARCHAR
+  primary key: l_orderkey, l_linenumber (verified unique: yes)
+  grain: one row per row of the lineitem table (1:1 extension)
+  relationships: l_orderkey -> fact_orders.o_orderkey (many-to-one)
+TABLE nation_comments (25 rows)
+  columns: n_nationkey INTEGER, n_comment VARCHAR
+  primary key: n_nationkey (verified unique: yes)
+  grain: one row per row of the nation table (1:1 extension)
+  relationships: n_nationkey -> dim_nation (one-to-one)
+TABLE orders_comments (1,500,000 rows)
+  columns: o_orderkey BIGINT, o_comment VARCHAR
+  primary key: o_orderkey (verified unique: yes)
+  grain: one row per row of the orders table (1:1 extension)
+  relationships: o_orderkey -> fact_orders (one-to-one)
+TABLE part_comments (200,000 rows)
+  columns: p_partkey BIGINT, p_comment VARCHAR
+  primary key: p_partkey (verified unique: yes)
+  grain: one row per row of the part table (1:1 extension)
+  relationships: p_partkey -> dim_part (one-to-one)
+TABLE partsupp_comments (800,000 rows)
+  columns: ps_partkey BIGINT, ps_suppkey BIGINT, ps_comment VARCHAR
+  primary key: ps_partkey, ps_suppkey (verified unique: yes)
+  grain: one row per row of the partsupp table (1:1 extension)
+  relationships: ps_partkey -> dim_part.p_partkey (many-to-one); ps_suppkey -> dim_supplier.s_suppkey (many-to-one); ps_partkey, ps_suppkey -> fact_partsupp (one-to-one)
+TABLE region_comments (5 rows)
+  columns: r_regionkey INTEGER, r_comment VARCHAR
+  primary key: r_regionkey (verified unique: yes)
+  grain: one row per row of the region table (1:1 extension)
+  relationships: r_regionkey -> dim_region (one-to-one)
+TABLE supplier_comments (10,000 rows)
+  columns: s_suppkey BIGINT, s_comment VARCHAR
+  primary key: s_suppkey (verified unique: yes)
+  grain: one row per row of the supplier table (1:1 extension)
+  relationships: s_suppkey -> dim_supplier (one-to-one)
+
+=================== SCHEMA G ===================
+TABLE dim_customer (150,000 rows)
+  columns: c_custkey BIGINT, c_name VARCHAR, c_address VARCHAR, c_phone VARCHAR, c_mktsegment VARCHAR, c_nation VARCHAR, c_region VARCHAR
+  primary key: c_custkey (verified unique: yes)
+  grain: one row per customer
+TABLE dim_date (2,406 rows)
+  columns: d_datekey INTEGER, d_date DATE, d_year BIGINT, d_month BIGINT, d_yearmonthnum BIGINT, d_weeknuminyear BIGINT, d_dayofweek VARCHAR
+  primary key: d_datekey (verified unique: yes)
+  grain: one row per date
+TABLE dim_part (200,000 rows)
+  columns: p_partkey BIGINT, p_name VARCHAR, p_mfgr VARCHAR, p_brand VARCHAR, p_type VARCHAR, p_size INTEGER, p_container VARCHAR
+  primary key: p_partkey (verified unique: yes)
+  grain: one row per part
+TABLE dim_supplier (10,000 rows)
+  columns: s_suppkey BIGINT, s_name VARCHAR, s_address VARCHAR, s_phone VARCHAR, s_nation VARCHAR, s_region VARCHAR
+  primary key: s_suppkey (verified unique: yes)
+  grain: one row per supplier
+TABLE fact_lineorder (6,001,215 rows)
+  columns: lo_orderkey BIGINT, lo_linenumber BIGINT, lo_custkey BIGINT, lo_partkey BIGINT, lo_suppkey BIGINT, lo_orderdatekey INTEGER, lo_orderpriority VARCHAR, lo_shippriority INTEGER, lo_quantity DECIMAL(15,2), lo_extendedprice DECIMAL(15,2), lo_discount DECIMAL(15,2), lo_tax DECIMAL(15,2), lo_revenue DECIMAL(18,4), lo_supplycost DECIMAL(18,4), lo_shipmode VARCHAR
+  primary key: lo_orderkey, lo_linenumber (verified unique: yes)
+  grain: one row per order line
+  measures: lo_quantity (additive); lo_extendedprice (additive); lo_discount (non-additive (rate, use average)); lo_tax (non-additive (rate, use average)); lo_revenue (additive); lo_supplycost (additive)
+  relationships: lo_custkey -> dim_customer.c_custkey (many-to-one); lo_partkey -> dim_part.p_partkey (many-to-one); lo_suppkey -> dim_supplier.s_suppkey (many-to-one); lo_orderdatekey -> dim_date.d_datekey (many-to-one)
+
+=================== SCHEMA H ===================
+TABLE dim_customer (150,000 rows)
+  columns: c_custkey BIGINT, c_name VARCHAR, c_address VARCHAR, c_nationkey INTEGER, c_phone VARCHAR, c_acctbal DECIMAL(15,2), c_mktsegment VARCHAR, c_comment VARCHAR, c_nation VARCHAR, c_region VARCHAR
+  primary key: c_custkey (verified unique: yes)
+  grain: one row per customer
+  measures: c_acctbal (semi-additive (must not be summed over time))
+  relationships: c_nationkey -> dim_nation.n_nationkey (many-to-one)
+TABLE dim_date (2,406 rows)
+  columns: d_datekey INTEGER, d_date DATE, d_year BIGINT, d_quarter BIGINT, d_month BIGINT, d_yearmonthnum BIGINT, d_weeknuminyear BIGINT, d_dayofweek VARCHAR
+  primary key: d_datekey (verified unique: yes)
+  grain: one row per date
+TABLE dim_nation (25 rows)
+  columns: n_nationkey INTEGER, n_name VARCHAR, n_regionkey INTEGER, n_comment VARCHAR
+  primary key: n_nationkey (verified unique: yes)
+  grain: one row per nation
+  relationships: n_regionkey -> dim_region.r_regionkey (many-to-one)
+TABLE dim_part (200,000 rows)
+  columns: p_partkey BIGINT, p_name VARCHAR, p_mfgr VARCHAR, p_brand VARCHAR, p_type VARCHAR, p_size INTEGER, p_container VARCHAR, p_retailprice DECIMAL(15,2), p_comment VARCHAR
+  primary key: p_partkey (verified unique: yes)
+  grain: one row per part
+  measures: p_retailprice (non-additive (unit price))
+TABLE dim_region (5 rows)
+  columns: r_regionkey INTEGER, r_name VARCHAR, r_comment VARCHAR
+  primary key: r_regionkey (verified unique: yes)
+  grain: one row per region
+TABLE dim_supplier (10,000 rows)
+  columns: s_suppkey BIGINT, s_name VARCHAR, s_address VARCHAR, s_nationkey INTEGER, s_phone VARCHAR, s_acctbal DECIMAL(15,2), s_comment VARCHAR, s_nation VARCHAR, s_region VARCHAR
+  primary key: s_suppkey (verified unique: yes)
+  grain: one row per supplier
+  measures: s_acctbal (semi-additive (must not be summed over time))
+  relationships: s_nationkey -> dim_nation.n_nationkey (many-to-one)
+TABLE fact_lineorder (6,001,215 rows)
+  columns: lo_orderkey BIGINT, lo_linenumber BIGINT, lo_custkey BIGINT, lo_partkey BIGINT, lo_suppkey BIGINT, lo_orderdatekey INTEGER, lo_orderstatus VARCHAR, lo_orderpriority VARCHAR, lo_clerk VARCHAR, lo_shippriority INTEGER, lo_quantity DECIMAL(15,2), lo_extendedprice DECIMAL(15,2), lo_discount DECIMAL(15,2), lo_tax DECIMAL(15,2), lo_revenue DECIMAL(18,4), lo_supplycost DECIMAL(18,4), lo_returnflag VARCHAR, lo_linestatus VARCHAR, lo_shipdate DATE, lo_commitdate DATE, lo_receiptdate DATE, lo_shipinstruct VARCHAR, lo_shipmode VARCHAR, lo_comment VARCHAR
+  primary key: lo_orderkey, lo_linenumber (verified unique: yes)
+  grain: one row per order line
+  measures: lo_quantity (additive); lo_extendedprice (additive); lo_discount (non-additive (rate, use average)); lo_tax (non-additive (rate, use average)); lo_revenue (additive); lo_supplycost (additive)
+  relationships: lo_orderkey -> fact_orders.o_orderkey (many-to-one); lo_custkey -> dim_customer.c_custkey (many-to-one); lo_partkey -> dim_part.p_partkey (many-to-one); lo_suppkey -> dim_supplier.s_suppkey (many-to-one); lo_orderdatekey -> dim_date.d_datekey (many-to-one); (lo_partkey, lo_suppkey) -> fact_partsupp.(ps_partkey, ps_suppkey) (many-to-one)
+  physical storage: rows are stored sorted by lo_orderdatekey
+TABLE fact_orders (1,500,000 rows)
+  columns: o_orderkey BIGINT, o_totalprice DECIMAL(15,2), o_comment VARCHAR
+  primary key: o_orderkey (verified unique: yes)
+  grain: one row per order
+  measures: o_totalprice (additive only at the order grain)
+TABLE fact_partsupp (800,000 rows)
+  columns: ps_partkey BIGINT, ps_suppkey BIGINT, ps_availqty BIGINT, ps_supplycost DECIMAL(15,2), ps_comment VARCHAR
+  primary key: ps_partkey, ps_suppkey (verified unique: yes)
+  grain: one row per part-supplier
+  measures: ps_availqty (additive over parts and suppliers); ps_supplycost (non-additive (unit cost))
+  relationships: ps_partkey -> dim_part.p_partkey (many-to-one); ps_suppkey -> dim_supplier.s_suppkey (many-to-one)
+
+=================== SCHEMA I ===================
+TABLE dim_customer (150,000 rows)
+  columns: c_custkey BIGINT, c_name VARCHAR, c_address VARCHAR, c_nationkey INTEGER, c_phone VARCHAR, c_acctbal DECIMAL(15,2), c_mktsegment VARCHAR, c_comment VARCHAR, c_nation VARCHAR, c_region VARCHAR
+  primary key: c_custkey (verified unique: yes)
+  grain: one row per customer
+  measures: c_acctbal (semi-additive (must not be summed over time))
+  relationships: c_nationkey -> dim_nation.n_nationkey (many-to-one)
+TABLE dim_nation (25 rows)
+  columns: n_nationkey INTEGER, n_name VARCHAR, n_regionkey INTEGER, n_comment VARCHAR
+  primary key: n_nationkey (verified unique: yes)
+  grain: one row per nation
+  relationships: n_regionkey -> dim_region.r_regionkey (many-to-one)
+TABLE dim_part (200,000 rows)
+  columns: p_partkey BIGINT, p_name VARCHAR, p_mfgr VARCHAR, p_brand VARCHAR, p_type VARCHAR, p_size INTEGER, p_container VARCHAR, p_retailprice DECIMAL(15,2), p_comment VARCHAR
+  primary key: p_partkey (verified unique: yes)
+  grain: one row per part
+  measures: p_retailprice (non-additive (unit price))
+TABLE dim_region (5 rows)
+  columns: r_regionkey INTEGER, r_name VARCHAR, r_comment VARCHAR
+  primary key: r_regionkey (verified unique: yes)
+  grain: one row per region
+TABLE dim_supplier (10,000 rows)
+  columns: s_suppkey BIGINT, s_name VARCHAR, s_address VARCHAR, s_nationkey INTEGER, s_phone VARCHAR, s_acctbal DECIMAL(15,2), s_comment VARCHAR, s_nation VARCHAR, s_region VARCHAR
+  primary key: s_suppkey (verified unique: yes)
+  grain: one row per supplier
+  measures: s_acctbal (semi-additive (must not be summed over time))
+  relationships: s_nationkey -> dim_nation.n_nationkey (many-to-one)
+TABLE fact_lineorder (6,001,215 rows)
+  columns: l_orderkey BIGINT, l_partkey BIGINT, l_suppkey BIGINT, l_linenumber BIGINT, l_quantity DECIMAL(15,2), l_extendedprice DECIMAL(15,2), l_discount DECIMAL(15,2), l_tax DECIMAL(15,2), l_returnflag VARCHAR, l_linestatus VARCHAR, l_shipdate DATE, l_commitdate DATE, l_receiptdate DATE, l_shipinstruct VARCHAR, l_shipmode VARCHAR, l_comment VARCHAR
+  primary key: l_orderkey, l_linenumber (verified unique: yes)
+  grain: one row per order line
+  measures: l_quantity (additive); l_extendedprice (additive); l_discount (non-additive (rate, use average)); l_tax (non-additive (rate, use average))
+  relationships: l_orderkey -> fact_orders.o_orderkey (many-to-one); l_partkey -> dim_part.p_partkey (many-to-one); l_suppkey -> dim_supplier.s_suppkey (many-to-one); (l_partkey, l_suppkey) -> fact_partsupp.(ps_partkey, ps_suppkey) (many-to-one)
+TABLE fact_orders (1,500,000 rows)
+  columns: o_orderkey BIGINT, o_custkey BIGINT, o_orderstatus VARCHAR, o_totalprice DECIMAL(15,2), o_orderdate DATE, o_orderpriority VARCHAR, o_clerk VARCHAR, o_shippriority INTEGER, o_comment VARCHAR
+  primary key: o_orderkey (verified unique: yes)
+  grain: one row per order
+  measures: o_totalprice (additive only at the order grain)
+  relationships: o_custkey -> dim_customer.c_custkey (many-to-one)
+TABLE fact_partsupp (800,000 rows)
+  columns: ps_partkey BIGINT, ps_suppkey BIGINT, ps_availqty BIGINT, ps_supplycost DECIMAL(15,2), ps_comment VARCHAR
+  primary key: ps_partkey, ps_suppkey (verified unique: yes)
+  grain: one row per part-supplier
+  measures: ps_availqty (additive over parts and suppliers); ps_supplycost (non-additive (unit cost))
+  relationships: ps_partkey -> dim_part.p_partkey (many-to-one); ps_suppkey -> dim_supplier.s_suppkey (many-to-one)
+

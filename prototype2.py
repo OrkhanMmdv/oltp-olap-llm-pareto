@@ -14,6 +14,7 @@ Commands (run in this order):
   python prototype2.py setup --sf 5           generate a larger TPC-H database
   python prototype2.py remeasure --sf 1       precise re-measurement (5 randomised cycles)
   python prototype2.py remeasure --sf 5       the same on the larger dataset
+  python prototype2.py passes --passes 3      E1 repeated: K1 of all 96 candidates in 3 passes (random order)
 """
 import argparse, csv, itertools, json, math, os, random, re, statistics, time
 import duckdb
@@ -636,6 +637,85 @@ def cmd_remeasure(args):
         for s in schemas[1:]:
             os.remove(s["db"])
 
+def cmd_passes(args):
+    """E1 repeated: measure K1 of all candidates and baselines in several passes (random order each pass).
+    K2-K4 and admissibility are taken from results_enum_sf1.csv (they do not change between passes)."""
+    rows = {r["id"]: r for r in read_enum()}
+    folder = f"passes_sf{args.sf}"; os.makedirs(folder, exist_ok=True)
+    src = src_db(args.sf)
+    base = baselines(args.sf, folder)
+    reference = run_workload(base[0], runs=1)["answers"]
+    items = [("base", b) for b in base] + [("cand", c) for c in all_configs()]
+    k1 = {}; log = []
+    for p in range(1, args.passes + 1):
+        order = items[:]; random.Random(100 + p).shuffle(order)
+        t0 = time.time()
+        for kind, x in order:
+            if kind == "base":
+                sch = x
+            else:
+                path = os.path.join(folder, cfg_id(x) + ".duckdb")
+                if os.path.exists(path):
+                    os.remove(path)
+                sch = build_schema(x, path, src)
+            m = run_workload(sch, reference, runs=3, log=log, cycle=p)
+            if not m["valid"]:
+                print(f"WARNING: {sch['name']} returned different answers")
+            k1.setdefault(sch["name"], []).append(m["K1_ms"])
+            if kind == "cand" and not args.keep:
+                os.remove(sch["db"])
+        print(f"pass {p}/{args.passes} done ({(time.time() - t0) / 60:.1f} min)")
+    write_csv(f"timings_passes_sf{args.sf}.csv", log, ["schema", "pass", "query", "run", "ms"])
+
+    out = []
+    for name, v in k1.items():
+        mu = statistics.mean(v); sd = statistics.stdev(v) if len(v) > 1 else 0.0
+        out.append({"id": name, **{f"pass{i + 1}_ms": x for i, x in enumerate(v)},
+                    "single_pass_ms": rows[name]["K1_ms"] if name in rows else "",
+                    "median_ms": round(statistics.median(v), 1), "mean_ms": round(mu, 1),
+                    "sd_ms": round(sd, 1), "cv_pct": round(100 * sd / mu, 2),
+                    "min_ms": min(v), "max_ms": max(v)})
+    out.sort(key=lambda r: r["median_ms"])
+    write_csv(f"results_passes_sf{args.sf}.csv", out)
+
+    # same table as results_enum_sf1.csv but K1 = median over the passes
+    med = {r["id"]: r["median_ms"] for r in out}
+    raw = list(csv.DictReader(open("results_enum_sf1.csv", encoding="utf-8")))
+    for r in raw:
+        if r["id"] in med: r["K1_ms"] = med[r["id"]]
+    write_csv(f"results_enum_sf{args.sf}_median.csv", raw)
+
+    # summary
+    cvs = [r["cv_pct"] for r in out]
+    print(f"\nVariation between passes (CV = sd/mean): median {statistics.median(cvs):.2f} %, "
+          f"max {max(cvs):.2f} % ({max(out, key=lambda r: r['cv_pct'])['id']})")
+    within5 = sum(1 for r in out if (r["max_ms"] - r["min_ms"]) / r["median_ms"] <= 0.05)
+    print(f"Schemas whose pass-to-pass range is within 5 % of the median: {within5}/{len(out)}")
+    adm = [r for r in rows.values() if r["admissible"] and not r["is_baseline"]]
+    def front_for(get):
+        items = [dict(r, K1_ms=get(r["id"])) for r in adm]
+        f = pareto(items, True); return {r["id"] for r in f}, min(items, key=lambda r: r["K1_ms"])["id"]
+    print("\nPareto set (K1-K4) and fastest candidate:")
+    fs = []
+    for i in range(args.passes):
+        f, best = front_for(lambda n: k1[n][i]); fs.append(f)
+        print(f"  pass {i + 1}: {len(f):>2} schemas, fastest {best}")
+    f, best = front_for(lambda n: med[n])
+    print(f"  median: {len(f):>2} schemas, fastest {best}")
+    f0, best0 = front_for(lambda n: rows[n]["K1_ms"])
+    print(f"  original single pass: {len(f0):>2} schemas, fastest {best0}")
+    always = set.intersection(*fs)
+    print(f"  in the Pareto set in every pass: {len(always)} -> {' '.join(sorted(always))}")
+    print(f"  same as original set: {f == f0};  added {sorted(f - f0)}  removed {sorted(f0 - f)}")
+    print("\nTop 10 by median K1:")
+    for r in out[:10]:
+        print(f"  {r['id']:10s} median={r['median_ms']:7.1f}  cv={r['cv_pct']:5.2f} %  single={r['single_pass_ms']}")
+    if "S0000010" in k1:
+        r = next(r for r in out if r["id"] == "S0000010")
+        print(f"\nS0000010 (anomaly check): passes {k1['S0000010']}  single pass {r['single_pass_ms']}  "
+              f"rank {out.index(r) + 1}/{len(out)}")
+    print(f"\nSaved results_passes_sf{args.sf}.csv, results_enum_sf{args.sf}_median.csv, timings_passes_sf{args.sf}.csv")
+
 # ======================================================================
 # 8. Output helpers and charts
 # ======================================================================
@@ -684,7 +764,7 @@ def plot_remeasure(out, sf):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=["enumerate", "analyse", "consistency", "setup", "remeasure"])
+    ap.add_argument("command", choices=["enumerate", "analyse", "consistency", "setup", "remeasure", "passes"])
     ap.add_argument("--sf", type=int, default=1)
     ap.add_argument("--budget", type=int, default=25)
     ap.add_argument("--cycles", type=int, default=5)
@@ -692,6 +772,7 @@ if __name__ == "__main__":
     ap.add_argument("--max-schemas", type=int, default=10)
     ap.add_argument("--max-candidates", type=int, default=6)
     ap.add_argument("--keep", action="store_true")
+    ap.add_argument("--passes", type=int, default=3)
     a = ap.parse_args()
     {"enumerate": cmd_enumerate, "analyse": cmd_analyse, "consistency": cmd_consistency,
-     "setup": cmd_setup, "remeasure": cmd_remeasure}[a.command](a)
+     "setup": cmd_setup, "remeasure": cmd_remeasure, "passes": cmd_passes}[a.command](a)
